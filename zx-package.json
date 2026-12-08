@@ -35,5 +35,9 @@
   "dependencies": {
     "ziran/bytes": "latest",
     "ziran/text": "latest"
-  }
+  },
+  "assets": [
+    "audit/README.md",
+    "audit/report.json"
+  ]
 }

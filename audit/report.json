@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "module": "ziran/crypto-module",
+  "audit_kind": "source-review",
+  "reviewer": "Codex-assisted internal review",
+  "reviewed_at": "2026-12-08",
+  "source_commit": "b5cedbae4ca4c5912b704643e35f2d3e5460e6b8",
+  "source_files": {
+    "chacha20-poly1305.ts": "1a39f8199e9694c1ab97e29019a0e2a691ea1d88144d13b61fa7042882d94a24",
+    "chacha20.ts": "d543b2dd97f5b25633b40f71ec6eaceb37c0f282ca6be927558fb42e8004f763",
+    "hkdf.ts": "3e26ed58d4173ed487e89d0d84c65e3f1ac0f5d281152acde1d13b893a326d43",
+    "hmac.ts": "7b41c7fcbf89f19a10075ca3489de4a267f563f318d200e220662ecd73ab2119",
+    "poly1305.ts": "21daab9640a1bc9e063b6be5f94379062da54af13f167cade521b6ea2aee1985",
+    "sha256.ts": "21e9b4babcda80355b509ca14a440d2696bd93b38128b53603962004adff8b68",
+    "xchacha20-poly1305.ts": "d104c4935765f4394315d7935a4978de19eaa86e10ce1442e02a3364cea4ab07",
+    "zx-package.json": "d11e45595e0c995d41073422148d0537572fb090bc23c73d0666f43619112cba"
+  },
+  "status": "reviewed-with-findings",
+  "findings": [
+    {
+      "id": "CRYPTO-01",
+      "severity": "medium",
+      "status": "open",
+      "title": "Caller manages nonce and one-time keys",
+      "files": [
+        "chacha20.ts",
+        "chacha20-poly1305.ts",
+        "poly1305.ts"
+      ],
+      "evidence": "The exported primitives accept a caller-supplied nonce, starting counter or Poly1305 key and preserve no per-key use state. The ChaCha20 counter range check only covers one invocation.",
+      "recommendation": "Keep nonce allocation at the key owner and use a unique range per encryption. Document one-time key ownership where raw Poly1305 is used."
+    },
+    {
+      "id": "CRYPTO-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Intermediate secret bytes lack guaranteed erasure",
+      "files": [
+        "chacha20.ts",
+        "chacha20-poly1305.ts",
+        "poly1305.ts",
+        "hmac.ts",
+        "hkdf.ts",
+        "xchacha20-poly1305.ts"
+      ],
+      "evidence": "The generated stream blocks, Poly1305 state and HMAC/HKDF work arrays leave ordinary values in the runtime. XChaCha only overwrites its derived subkey array.",
+      "recommendation": "Document the runtime lifetime boundary and validate any future erasure contract against runtime and optimized native builds."
+    },
+    {
+      "id": "CRYPTO-03",
+      "severity": "medium",
+      "status": "open",
+      "title": "Timing behavior has not been established",
+      "files": [
+        "chacha20-poly1305.ts",
+        "poly1305.ts"
+      ],
+      "evidence": "Tag comparison accumulates differences over the fixed tag length, then branches once before decrypting. Managed-number operations and generated native code have not been measured or proven constant-time.",
+      "recommendation": "Review runtime and generated code and use target-specific timing evidence where a side-channel guarantee is required."
+    }
+  ],
+  "limitations": [
+    "Source-level internal review, not independent evaluation or formal proof.",
+    "Covers the module implementation and manifest. Entropy, callers, platform timing and key storage are outside this inventory.",
+    "Digests identify this working-tree review snapshot, including the manifest reporting assets added after the baseline commit."
+  ],
+  "quantum": {
+    "classification": "symmetric-and-hash",
+    "algorithms": [
+      "ChaCha20-Poly1305",
+      "XChaCha20-Poly1305",
+      "SHA-256",
+      "HMAC-SHA-256",
+      "HKDF-SHA-256"
+    ],
+    "notes": "No asymmetric authentication or key establishment. The SHA-256 classical collision claim differs from its preimage claim. Neither the module nor its runtime has a FIPS validation claim."
+  },
+  "references": [
+    {
+      "title": "NIST IR 8547, Transition to Post-Quantum Cryptography Standards",
+      "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "NSA Commercial National Security Algorithm Suite",
+      "url": "https://www.nsa.gov/Resources/CNSA-Suite/",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "RFC 8439, ChaCha20 and Poly1305",
+      "url": "https://www.rfc-editor.org/rfc/rfc8439",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "RFC 5869, HKDF",
+      "url": "https://www.rfc-editor.org/rfc/rfc5869",
+      "accessed_at": "2026-12-08"
+    }
+  ]
+}
