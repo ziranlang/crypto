@@ -79,3 +79,12 @@ their review hashes and the manifest pins match the current cohort.
 The package dependency follow-up reviewed `2ff0203`. The
 manifest aligns the exact dependency commits with the shared C bytes
 revision. The previously reviewed provider source hashes matched.
+
+The SDK follow-up reviewed `1e33a85`. The Text pin retains UTF-8 encoding
+and shared JSON source behavior. The JSON revision is a compiler-output
+version, with a separate public predicate issue that affects type checking
+in consumers.
+
+The declaration refresh advances the peer manifest pins for
+ziran/bytes@346b36e1d0ea, ziran/host@3e9b517b8be8, ziran/json@1c684f56d21c,
+ziran/text@699ee8292af7.

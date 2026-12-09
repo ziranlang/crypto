@@ -21,7 +21,7 @@
     "sha256.ts": "21e9b4babcda80355b509ca14a440d2696bd93b38128b53603962004adff8b68",
     "sha512.ts": "96d9a9ec13e3d071e42f39dfbd9ac864a458f077131c0550cfb446a1727ddba5",
     "xchacha20-poly1305.ts": "d104c4935765f4394315d7935a4978de19eaa86e10ce1442e02a3364cea4ab07",
-    "zx-package.json": "19c04940fba7506bb4703de724fca57784626407115dc1daeb86508ce8b7cf5f"
+    "zx-package.json": "6e6f59d318820a6d5f522c23dddee37cc36e5d11686ccc1a8c64a479018d0163"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -230,6 +230,24 @@
         "zx-package.json"
       ],
       "scope": "Reviewed exact package dependencies ziran/bytes against the Ziran cohort. The shared bytes C implementation retains lowercase hex output and unpadded base64url with canonical trailing-bit checks. All previously reviewed provider source hashes matched."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "1e33a850e610558933c2df7469f80246ab90a5d9",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the package dependency targets ziran/bytes@71aa8c1, ziran/host@e3b4f6b, ziran/json@3e41139, ziran/text@b1f8fbe with Tao SDK 39b6b8b. Reviewed the Host additions that resolve explicit native service names through the embedding. The Text pin retains UTF-8 encoding and shared JSON source behavior. The JSON revision is a compiler-output version, with a separate public predicate issue that affects type checking in consumers."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "1e33a850e610558933c2df7469f80246ab90a5d9",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Checked the peer versions ziran/bytes@346b36e1d0ea, ziran/host@3e9b517b8be8, ziran/json@1c684f56d21c, ziran/text@699ee8292af7 against the corrected SDK declarations at adf393fc3769. Existing provider source hashes remain covered by their preceding reviews."
     }
   ]
 }
