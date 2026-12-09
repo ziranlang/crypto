@@ -38,6 +38,28 @@ arm64 Android cross-build also completed.
 [NIST SP 800-132](https://csrc.nist.gov/pubs/sp/800/132/final),
 [W3C Web Cryptography API](https://www.w3.org/TR/WebCryptoAPI/#pbkdf2)
 
+The SHA-1 and SHA-512 implementations validate input bytes and share
+big-endian padding. SHA-1 uses 64-byte blocks. SHA-512 uses 128-byte blocks
+and pairs of 32-bit limbs with carries from the low limb. The shared HMAC
+implementation hashes keys longer than the selected block size, applies the
+inner and outer pads, and returns the full digest. These routines buffer the
+entire input and retain managed copies of key-derived values.
+[FIPS 180-4](https://csrc.nist.gov/pubs/fips/180-4/upd1/final),
+[RFC 2104](https://www.rfc-editor.org/rfc/rfc2104)
+
+Tao's ZX runtime matched 102 independent Python digest, HMAC and invalid-byte
+comparisons across the three SHA variants. The checks include padding and key
+block boundaries. A separate ZX run matched all 18 RFC 6238 example codes.
+The HMAC implementations also matched 288 cases against Node's crypto library.
+
+SHA-1 is present for compatibility with existing authenticator credentials.
+The public digest and HMAC entries leave algorithm selection to callers.
+RFC 6238 specifies SHA-256 and SHA-512 variants for time-based one-time
+passwords. NIST plans to end use of SHA-1 for applying cryptographic
+protection by December 31, 2030. Keep new uses on the SHA-2 variants.
+[RFC 6238](https://www.rfc-editor.org/rfc/rfc6238),
+[NIST SHA-1 transition notice](https://www.nist.gov/news-events/news/2022/12/nist-transitioning-away-sha-1-all-applications)
+
 The reviewed algorithms provide symmetric primitives and hashing. They do not
 establish a post-quantum authentication or key-establishment protocol. NIST IR
 8547 distinguishes symmetric algorithms and hash security properties from the

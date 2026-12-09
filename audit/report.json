@@ -4,21 +4,24 @@
   "audit_kind": "source-review",
   "reviewer": "Codex-assisted internal review",
   "reviewed_at": "2026-12-09",
-  "source_commit": "1505db8b07f6b457bf3b3e40972668aa688925ee",
+  "source_commit": "fbd4f4034eb0bc37096baa1622434708939d001c",
   "source_files": {
     "blake2b.ts": "641c811ff0d5cb98d0157df40612bb855e966b2a52d681c1f184401633fb1d22",
     "chacha20-poly1305.ts": "1a39f8199e9694c1ab97e29019a0e2a691ea1d88144d13b61fa7042882d94a24",
     "chacha20.ts": "d543b2dd97f5b25633b40f71ec6eaceb37c0f282ca6be927558fb42e8004f763",
     "hkdf.ts": "3e26ed58d4173ed487e89d0d84c65e3f1ac0f5d281152acde1d13b893a326d43",
-    "hmac.ts": "7b41c7fcbf89f19a10075ca3489de4a267f563f318d200e220662ecd73ab2119",
+    "hmac.ts": "1099a1bbc667360964378bd1e616ce7e374e8088c237d0f40fb520079abc89f4",
     "pbkdf2-web.ts": "2c123c0f5c17d46c9d03846970db521dac80698464735cfb4ff73e7965ca83e1",
     "pbkdf2.c": "3260214eb0afe28f58e236a651dde0a932f4da0cbee5f8a41b56787dfedd653e",
     "pbkdf2.ts": "9f8927a81c37815a021f4c89b16d93a5090133bbf68f9b0e121fa65a8b2ea0b4",
     "poly1305.ts": "21daab9640a1bc9e063b6be5f94379062da54af13f167cade521b6ea2aee1985",
     "service.json": "3a22f15267ca6f710d869053ca27a8fd03c6f327cd4970b7a35aaa25b4882e9b",
+    "sha-padding.ts": "e2a57fc2efc1b9b29cfda062468da069121c17d34d21bdee82b284868a4cb8cc",
+    "sha1.ts": "46b25ee8c850ac0ff9388d140d0301bd644c0c6512da089fae0874e5c972d6ab",
     "sha256.ts": "21e9b4babcda80355b509ca14a440d2696bd93b38128b53603962004adff8b68",
+    "sha512.ts": "96d9a9ec13e3d071e42f39dfbd9ac864a458f077131c0550cfb446a1727ddba5",
     "xchacha20-poly1305.ts": "d104c4935765f4394315d7935a4978de19eaa86e10ce1442e02a3364cea4ab07",
-    "zx-package.json": "5458925162d64dd96347642c2d35c400bcfa50cbae7babecc359b01e1eaa0a53"
+    "zx-package.json": "4749b8d6b45036f116bbb6db416bb4e5d4ad36f1916ff87bb65d042a5738e1cb"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -50,9 +53,12 @@
         "blake2b.ts",
         "pbkdf2.ts",
         "pbkdf2.c",
-        "pbkdf2-web.ts"
+        "pbkdf2-web.ts",
+        "sha-padding.ts",
+        "sha1.ts",
+        "sha512.ts"
       ],
-      "evidence": "The generated stream blocks, Poly1305 state and HMAC/HKDF work arrays leave ordinary values in the runtime. XChaCha only overwrites its derived subkey array. Keyed BLAKE2b keeps a padded key block and working state in managed arrays. The PBKDF2 providers cleanse mutable work buffers, while serialization leaves password and result copies in managed strings until garbage collection.",
+      "evidence": "The generated stream blocks, Poly1305 state and HMAC/HKDF work arrays leave ordinary values in the runtime. XChaCha only overwrites its derived subkey array. Keyed BLAKE2b keeps a padded key block and working state in managed arrays. The PBKDF2 providers cleanse mutable work buffers, while serialization leaves password and result copies in managed strings until garbage collection. SHA-1 and SHA-512 pad a separate copy of the input, which can contain keyed HMAC material.",
       "recommendation": "Document the runtime lifetime boundary and validate any future erasure contract against runtime and optimized native builds."
     },
     {
@@ -79,12 +85,26 @@
       ],
       "evidence": "All three entry boundaries accept an empty salt and an iteration count of one. These parameters can reproduce existing data formats. A specific storage policy is set by the caller when it writes a new record.",
       "recommendation": "Review new-record salt generation, iteration policies and format upgrades at each application caller against the intended storage threat model."
+    },
+    {
+      "id": "CRYPTO-05",
+      "severity": "medium",
+      "status": "open",
+      "title": "SHA-1 selection is caller policy",
+      "files": [
+        "sha1.ts",
+        "hmac.ts",
+        "zx-package.json"
+      ],
+      "evidence": "The SHA-1 digest and HMAC are public package entries for interoperability with existing authenticator credentials. Callers select the algorithm without a module-level policy gate.",
+      "recommendation": "Limit SHA-1 to compatibility with existing protocol records. Prefer SHA-256 or SHA-512 for new authenticator credentials where providers support them and track the NIST transition."
     }
   ],
   "limitations": [
     "Internal source review. Independent evaluation, formal proof and validation testing are outside scope.",
     "Digests cover current module source and the host descriptor. Entropy, caller policies, provider binary validation, platform timing and key storage are outside this inventory.",
-    "PBKDF2 executed on Linux and Chromium. Android evidence covers the arm64 cross-build."
+    "PBKDF2 executed on Linux and Chromium. Android evidence covers the arm64 cross-build.",
+    "SHA and HMAC source and deterministic vectors were reviewed. Authenticator enrollment, verifier-side rate limiting and target-specific timings were outside this module review."
   ],
   "quantum": {
     "classification": "symmetric-and-hash",
@@ -95,9 +115,13 @@
       "HMAC-SHA-256",
       "HKDF-SHA-256",
       "BLAKE2b",
-      "PBKDF2-HMAC-SHA-256"
+      "PBKDF2-HMAC-SHA-256",
+      "SHA-512",
+      "HMAC-SHA-512",
+      "SHA-1 (compatibility)",
+      "HMAC-SHA-1 (compatibility)"
     ],
-    "notes": "No asymmetric authentication or key establishment. The SHA-256 classical collision claim differs from its preimage claim. Neither the module nor its runtime has a FIPS validation claim. BLAKE2b and PBKDF2 add hashing, keyed authentication and password-based derivation. Their presence does not change the public-key migration requirements."
+    "notes": "No asymmetric authentication or key establishment. The SHA-256 classical collision claim differs from its preimage claim. Neither the module nor its runtime has a FIPS validation claim. BLAKE2b and PBKDF2 add hashing, keyed authentication and password-based derivation. Their presence does not change the public-key migration requirements. NIST plans to end use of SHA-1 for applying cryptographic protection by December 31, 2030."
   },
   "references": [
     {
@@ -139,6 +163,26 @@
       "title": "W3C Web Cryptography API, PBKDF2",
       "url": "https://www.w3.org/TR/WebCryptoAPI/#pbkdf2",
       "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "NIST FIPS 180-4, Secure Hash Standard",
+      "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "RFC 2104, HMAC",
+      "url": "https://www.rfc-editor.org/rfc/rfc2104",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "RFC 6238, Time-Based One-Time Password Algorithm",
+      "url": "https://www.rfc-editor.org/rfc/rfc6238",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "NIST SHA-1 transition notice",
+      "url": "https://www.nist.gov/news-events/news/2022/12/nist-transitioning-away-sha-1-all-applications",
+      "accessed_at": "2026-12-09"
     }
   ],
   "follow_up_reviews": [
@@ -155,6 +199,19 @@
         "zx-package.json"
       ],
       "scope": "Reviewed the sequential BLAKE2b keyed and unkeyed byte path, the native OpenSSL and browser Web Crypto PBKDF2 providers, their job lifecycle, and the package linkage. Linux and Chromium executions matched reference vectors and exercised request bounds, busy, cancel and result consumption. Android was cross-built for arm64."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "fbd4f4034eb0bc37096baa1622434708939d001c",
+      "files": [
+        "hmac.ts",
+        "sha-padding.ts",
+        "sha1.ts",
+        "sha512.ts",
+        "zx-package.json"
+      ],
+      "scope": "Reviewed SHA-1 and SHA-512 compression, shared byte padding and HMAC composition, and the SDK entries. Tao ZX matched 102 Python digest, HMAC and invalid-byte comparisons and all 18 RFC 6238 code vectors. Node crypto matched 288 independently generated HMAC cases."
     }
   ]
 }
