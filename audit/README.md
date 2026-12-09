@@ -1,9 +1,10 @@
 # Crypto source review
 
-Reviewed the seven current TypeScript primitives and their package entry map on
-December 8, 2026. The report records the source digests and the Git baseline.
-This is a Codex-assisted internal review of the implementation and its public
-API. It does not establish cryptographic validation or side-channel resistance.
+The report records the current source digests and Git baseline for the
+TypeScript primitives, native and browser providers, and package entry map.
+The Codex-assisted internal review covers the implementation and public API.
+Cryptographic validation and target-specific side-channel measurements are
+outside its scope.
 
 `chacha20.ts` validates key and nonce sizes and rejects use beyond the 32-bit
 counter space. `chacha20-poly1305.ts` computes the tag over padded associated data,
@@ -18,6 +19,24 @@ one-time keys. XChaCha clears its derived subkey array on return. The HMAC,
 HKDF, ChaCha20 and Poly1305 implementations retain intermediate values in
 managed arrays or local variables without guaranteed secure erasure. Array
 overwrites do not cover copies, native registers or runtime allocations.
+
+The BLAKE2b API bounds digest length to 1–64 bytes and accepts a key of up to
+64 bytes. It encodes the key in a padded first block and sets the final-block
+flag as specified for sequential hashing. Keyed operations leave managed array
+copies until garbage collection. [RFC 7693](https://www.rfc-editor.org/rfc/rfc7693.html)
+
+The native PBKDF2 provider calls OpenSSL and the browser provider calls Web
+Crypto. Each provider allows one outstanding runtime job and consumes a
+completed result once. Cancellation discards the result. The underlying
+computation can continue until the provider releases the slot. Both backends
+clear mutable buffers. The serialized password and result have managed string
+lifetimes. Salt generation and work factors for new stored records belong to
+the caller's storage policy. Linux and Chromium tests compared output with a
+separate implementation and exercised cancellation and request boundaries. An
+arm64 Android cross-build also completed.
+[RFC 8018](https://www.rfc-editor.org/rfc/rfc8018.html),
+[NIST SP 800-132](https://csrc.nist.gov/pubs/sp/800/132/final),
+[W3C Web Cryptography API](https://www.w3.org/TR/WebCryptoAPI/#pbkdf2)
 
 The reviewed algorithms provide symmetric primitives and hashing. They do not
 establish a post-quantum authentication or key-establishment protocol. NIST IR

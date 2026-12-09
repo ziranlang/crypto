@@ -3,17 +3,22 @@
   "module": "ziran/crypto-module",
   "audit_kind": "source-review",
   "reviewer": "Codex-assisted internal review",
-  "reviewed_at": "2026-12-08",
-  "source_commit": "b5cedbae4ca4c5912b704643e35f2d3e5460e6b8",
+  "reviewed_at": "2026-12-09",
+  "source_commit": "1505db8b07f6b457bf3b3e40972668aa688925ee",
   "source_files": {
+    "blake2b.ts": "641c811ff0d5cb98d0157df40612bb855e966b2a52d681c1f184401633fb1d22",
     "chacha20-poly1305.ts": "1a39f8199e9694c1ab97e29019a0e2a691ea1d88144d13b61fa7042882d94a24",
     "chacha20.ts": "d543b2dd97f5b25633b40f71ec6eaceb37c0f282ca6be927558fb42e8004f763",
     "hkdf.ts": "3e26ed58d4173ed487e89d0d84c65e3f1ac0f5d281152acde1d13b893a326d43",
     "hmac.ts": "7b41c7fcbf89f19a10075ca3489de4a267f563f318d200e220662ecd73ab2119",
+    "pbkdf2-web.ts": "2c123c0f5c17d46c9d03846970db521dac80698464735cfb4ff73e7965ca83e1",
+    "pbkdf2.c": "3260214eb0afe28f58e236a651dde0a932f4da0cbee5f8a41b56787dfedd653e",
+    "pbkdf2.ts": "9f8927a81c37815a021f4c89b16d93a5090133bbf68f9b0e121fa65a8b2ea0b4",
     "poly1305.ts": "21daab9640a1bc9e063b6be5f94379062da54af13f167cade521b6ea2aee1985",
+    "service.json": "3a22f15267ca6f710d869053ca27a8fd03c6f327cd4970b7a35aaa25b4882e9b",
     "sha256.ts": "21e9b4babcda80355b509ca14a440d2696bd93b38128b53603962004adff8b68",
     "xchacha20-poly1305.ts": "d104c4935765f4394315d7935a4978de19eaa86e10ce1442e02a3364cea4ab07",
-    "zx-package.json": "c12844ee0ee593b34c02d940e3542f7946d5a2e0d6c5f59aa993cb59ff6435fa"
+    "zx-package.json": "5458925162d64dd96347642c2d35c400bcfa50cbae7babecc359b01e1eaa0a53"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -41,9 +46,13 @@
         "poly1305.ts",
         "hmac.ts",
         "hkdf.ts",
-        "xchacha20-poly1305.ts"
+        "xchacha20-poly1305.ts",
+        "blake2b.ts",
+        "pbkdf2.ts",
+        "pbkdf2.c",
+        "pbkdf2-web.ts"
       ],
-      "evidence": "The generated stream blocks, Poly1305 state and HMAC/HKDF work arrays leave ordinary values in the runtime. XChaCha only overwrites its derived subkey array.",
+      "evidence": "The generated stream blocks, Poly1305 state and HMAC/HKDF work arrays leave ordinary values in the runtime. XChaCha only overwrites its derived subkey array. Keyed BLAKE2b keeps a padded key block and working state in managed arrays. The PBKDF2 providers cleanse mutable work buffers, while serialization leaves password and result copies in managed strings until garbage collection.",
       "recommendation": "Document the runtime lifetime boundary and validate any future erasure contract against runtime and optimized native builds."
     },
     {
@@ -57,12 +66,25 @@
       ],
       "evidence": "Tag comparison accumulates differences over the fixed tag length, then branches once before decrypting. Managed-number operations and generated native code have not been measured or proven constant-time.",
       "recommendation": "Review runtime and generated code and use target-specific timing evidence where a side-channel guarantee is required."
+    },
+    {
+      "id": "CRYPTO-04",
+      "severity": "medium",
+      "status": "open",
+      "title": "PBKDF2 salt and work factor are application policy",
+      "files": [
+        "pbkdf2.ts",
+        "pbkdf2.c",
+        "pbkdf2-web.ts"
+      ],
+      "evidence": "All three entry boundaries accept an empty salt and an iteration count of one. These parameters can reproduce existing data formats. A specific storage policy is set by the caller when it writes a new record.",
+      "recommendation": "Review new-record salt generation, iteration policies and format upgrades at each application caller against the intended storage threat model."
     }
   ],
   "limitations": [
-    "Source-level internal review, not independent evaluation or formal proof.",
-    "Covers the module implementation and manifest. Entropy, callers, platform timing and key storage are outside this inventory.",
-    "Digests identify this working-tree review snapshot, including the manifest reporting assets added after the baseline commit."
+    "Internal source review. Independent evaluation, formal proof and validation testing are outside scope.",
+    "Digests cover current module source and the host descriptor. Entropy, caller policies, provider binary validation, platform timing and key storage are outside this inventory.",
+    "PBKDF2 executed on Linux and Chromium. Android evidence covers the arm64 cross-build."
   ],
   "quantum": {
     "classification": "symmetric-and-hash",
@@ -71,9 +93,11 @@
       "XChaCha20-Poly1305",
       "SHA-256",
       "HMAC-SHA-256",
-      "HKDF-SHA-256"
+      "HKDF-SHA-256",
+      "BLAKE2b",
+      "PBKDF2-HMAC-SHA-256"
     ],
-    "notes": "No asymmetric authentication or key establishment. The SHA-256 classical collision claim differs from its preimage claim. Neither the module nor its runtime has a FIPS validation claim."
+    "notes": "No asymmetric authentication or key establishment. The SHA-256 classical collision claim differs from its preimage claim. Neither the module nor its runtime has a FIPS validation claim. BLAKE2b and PBKDF2 add hashing, keyed authentication and password-based derivation. Their presence does not change the public-key migration requirements."
   },
   "references": [
     {
@@ -95,6 +119,42 @@
       "title": "RFC 5869, HKDF",
       "url": "https://www.rfc-editor.org/rfc/rfc5869",
       "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "RFC 7693, BLAKE2 Cryptographic Hash and Message Authentication Code",
+      "url": "https://www.rfc-editor.org/rfc/rfc7693.html",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "RFC 8018, PKCS #5 Password-Based Cryptography",
+      "url": "https://www.rfc-editor.org/rfc/rfc8018.html",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "NIST SP 800-132, Password-Based Key Derivation for Storage Applications",
+      "url": "https://csrc.nist.gov/pubs/sp/800/132/final",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "W3C Web Cryptography API, PBKDF2",
+      "url": "https://www.w3.org/TR/WebCryptoAPI/#pbkdf2",
+      "accessed_at": "2026-12-09"
+    }
+  ],
+  "follow_up_reviews": [
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "1505db8b07f6b457bf3b3e40972668aa688925ee",
+      "files": [
+        "blake2b.ts",
+        "pbkdf2-web.ts",
+        "pbkdf2.c",
+        "pbkdf2.ts",
+        "service.json",
+        "zx-package.json"
+      ],
+      "scope": "Reviewed the sequential BLAKE2b keyed and unkeyed byte path, the native OpenSSL and browser Web Crypto PBKDF2 providers, their job lifecycle, and the package linkage. Linux and Chromium executions matched reference vectors and exercised request bounds, busy, cancel and result consumption. Android was cross-built for arm64."
     }
   ]
 }
