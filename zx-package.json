@@ -23,6 +23,10 @@
       "source": "hmac.ts",
       "kind": "library"
     },
+    "pbkdf2": {
+      "source": "pbkdf2.ts",
+      "kind": "library"
+    },
     "poly1305": {
       "source": "poly1305.ts",
       "kind": "library"
@@ -38,7 +42,17 @@
   },
   "dependencies": {
     "ziran/bytes": "25e97214560bb32cd4a2d17e29b17e7a6a524a97",
+    "ziran/host": "266c1f72836abb13d55dc711c30798beabb28dae",
+    "ziran/json": "994e8342f483ac3f313eaa4a70afc0a5cf4a9c17",
     "ziran/text": "bc65d4ef4ee2de387714e399156c65e0d30dc2f2"
+  },
+  "hosts": {
+    "service": "service.json",
+    "link_service": true,
+    "include": [
+      "pbkdf2.c",
+      "pbkdf2-web.ts"
+    ]
   },
   "assets": [
     "audit/README.md",

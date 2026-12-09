@@ -1,0 +1,6 @@
+{
+  "prepare": "zx_crypto_prepare",
+  "native": { "sources": ["pbkdf2.c"], "packages": ["libcrypto"] },
+  "android": { "sources": ["pbkdf2.c"], "packages": ["libcrypto"] },
+  "web": "pbkdf2-web.ts"
+}
