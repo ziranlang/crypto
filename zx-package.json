@@ -31,8 +31,16 @@
       "source": "poly1305.ts",
       "kind": "library"
     },
+    "sha1": {
+      "source": "sha1.ts",
+      "kind": "library"
+    },
     "sha256": {
       "source": "sha256.ts",
+      "kind": "library"
+    },
+    "sha512": {
+      "source": "sha512.ts",
       "kind": "library"
     },
     "xchacha20-poly1305": {
