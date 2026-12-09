@@ -13,7 +13,7 @@
     "poly1305.ts": "21daab9640a1bc9e063b6be5f94379062da54af13f167cade521b6ea2aee1985",
     "sha256.ts": "21e9b4babcda80355b509ca14a440d2696bd93b38128b53603962004adff8b68",
     "xchacha20-poly1305.ts": "d104c4935765f4394315d7935a4978de19eaa86e10ce1442e02a3364cea4ab07",
-    "zx-package.json": "d11e45595e0c995d41073422148d0537572fb090bc23c73d0666f43619112cba"
+    "zx-package.json": "c12844ee0ee593b34c02d940e3542f7946d5a2e0d6c5f59aa993cb59ff6435fa"
   },
   "status": "reviewed-with-findings",
   "findings": [
