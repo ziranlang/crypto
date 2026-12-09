@@ -70,3 +70,8 @@ National Security Systems specifies other symmetric and hash algorithms. See
 [NSA CNSA Suite](https://www.nsa.gov/Resources/CNSA-Suite/).
 
 Open findings and exact coverage are in [report.json](report.json).
+
+The Android host dependency follow-up reviewed `0cec30f`.
+The shared host resolves app Java classes through the application class
+loader on native-created threads. The provider source files matched
+their review hashes and the manifest pins match the current cohort.

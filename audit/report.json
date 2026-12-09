@@ -21,7 +21,7 @@
     "sha256.ts": "21e9b4babcda80355b509ca14a440d2696bd93b38128b53603962004adff8b68",
     "sha512.ts": "96d9a9ec13e3d071e42f39dfbd9ac864a458f077131c0550cfb446a1727ddba5",
     "xchacha20-poly1305.ts": "d104c4935765f4394315d7935a4978de19eaa86e10ce1442e02a3364cea4ab07",
-    "zx-package.json": "4749b8d6b45036f116bbb6db416bb4e5d4ad36f1916ff87bb65d042a5738e1cb"
+    "zx-package.json": "84ce55d0dc2d2a0c5f801c09d05fe2521ef76f9efce7b985828e3812e02d79c6"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -212,6 +212,15 @@
         "zx-package.json"
       ],
       "scope": "Reviewed SHA-1 and SHA-512 compression, shared byte padding and HMAC composition, and the SDK entries. Tao ZX matched 102 Python digest, HMAC and invalid-byte comparisons and all 18 RFC 6238 code vectors. Node crypto matched 288 independently generated HMAC cases."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "0cec30f91a755a33e584bdc486a9aaee4cd11091",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Traced the changed pins (ziran/host) through the current package cohort. The Android host now resolves app Java classes through the application class loader on native-created threads. Peer manifest and review updates preserve the already reviewed provider source hashes."
     }
   ]
 }
