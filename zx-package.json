@@ -3,6 +3,10 @@
   "name": "ziran/crypto-module",
   "description": "Generic Tao crypto module for portable ZX applications.",
   "entries": {
+    "blake2b": {
+      "source": "blake2b.ts",
+      "kind": "library"
+    },
     "chacha20-poly1305": {
       "source": "chacha20-poly1305.ts",
       "kind": "library"
