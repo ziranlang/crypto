@@ -1,4 +1,4 @@
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 export const hmacSha1: (key: number[], message: number[]) => number[] | undefined =
   native("crypto.hmacSha1");

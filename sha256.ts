@@ -1,4 +1,4 @@
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 export const digestSha256: (bytes: number[]) => number[] | undefined =
   native("crypto.digestSha256");

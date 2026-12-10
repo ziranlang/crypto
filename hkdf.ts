@@ -1,4 +1,4 @@
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 // RFC 5869 extract and expand. All buffers belong to the caller; no host binds.
 export const hkdfSha256: (

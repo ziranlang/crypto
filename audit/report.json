@@ -6,22 +6,26 @@
   "reviewed_at": "2026-12-09",
   "source_commit": "fbd4f4034eb0bc37096baa1622434708939d001c",
   "source_files": {
-    "blake2b.ts": "641c811ff0d5cb98d0157df40612bb855e966b2a52d681c1f184401633fb1d22",
-    "chacha20-poly1305.ts": "1a39f8199e9694c1ab97e29019a0e2a691ea1d88144d13b61fa7042882d94a24",
-    "chacha20.ts": "d543b2dd97f5b25633b40f71ec6eaceb37c0f282ca6be927558fb42e8004f763",
-    "hkdf.ts": "3e26ed58d4173ed487e89d0d84c65e3f1ac0f5d281152acde1d13b893a326d43",
-    "hmac.ts": "1099a1bbc667360964378bd1e616ce7e374e8088c237d0f40fb520079abc89f4",
-    "pbkdf2-web.ts": "2c123c0f5c17d46c9d03846970db521dac80698464735cfb4ff73e7965ca83e1",
-    "pbkdf2.c": "3260214eb0afe28f58e236a651dde0a932f4da0cbee5f8a41b56787dfedd653e",
-    "pbkdf2.ts": "9f8927a81c37815a021f4c89b16d93a5090133bbf68f9b0e121fa65a8b2ea0b4",
-    "poly1305.ts": "21daab9640a1bc9e063b6be5f94379062da54af13f167cade521b6ea2aee1985",
-    "service.json": "3a22f15267ca6f710d869053ca27a8fd03c6f327cd4970b7a35aaa25b4882e9b",
-    "sha-padding.ts": "e2a57fc2efc1b9b29cfda062468da069121c17d34d21bdee82b284868a4cb8cc",
-    "sha1.ts": "46b25ee8c850ac0ff9388d140d0301bd644c0c6512da089fae0874e5c972d6ab",
-    "sha256.ts": "21e9b4babcda80355b509ca14a440d2696bd93b38128b53603962004adff8b68",
-    "sha512.ts": "96d9a9ec13e3d071e42f39dfbd9ac864a458f077131c0550cfb446a1727ddba5",
-    "xchacha20-poly1305.ts": "d104c4935765f4394315d7935a4978de19eaa86e10ce1442e02a3364cea4ab07",
-    "zx-package.json": "6e6f59d318820a6d5f522c23dddee37cc36e5d11686ccc1a8c64a479018d0163"
+    "blake2b.ts": "bc1c8ef43a9903766c118144cb68df58c21bd5c03d996f44e1c09720e731a3bd",
+    "chacha20-poly1305.ts": "f7156639bc8092ff4f7434eade2e345e1a7a8123d299400e55e6ef0d25ff7342",
+    "chacha20.ts": "8bc5e1f141570d96f820d02197aacab68a80f37a32e8d425bc1614b34d6262d1",
+    "ciphers.c": "fa7addba4e9acad04d7bbdbc25261e5cf3c0628a10154c144b23c940f62b7c7b",
+    "derive_job.c": "a3013cdf22df51ef684153a4153550e02d55b2db9aba7fdf7e5c3fb0e39bf641",
+    "derive_job.h": "2d2a986ed6b1a2f2c35befac00fbc781070419dcd950626a73337002d7e622eb",
+    "hashes.c": "74e8b18a22e8ec208b803e3e98e2992b398c23deb00d2ea78817d7d88bdb363c",
+    "hkdf.ts": "f4683370e5ce3f7096adfcd870f4e4f0d5552115fa37a4575067f4d56ede683d",
+    "hmac.ts": "988652433709763d30bf6fb33f2dfa14807ab27fca3580eb3d4ab9b244ba18a5",
+    "native.c": "ffcced6270aaf8795962c93983cfe35dc0d6c079c2270e53425322772f8c34ce",
+    "native.json": "65c6c202bd2f7bbbc81bbd5ae42a7ad8eb30549d4ccc9ac82811de30cde70e94",
+    "pbkdf2.c": "5be08c1bb5eace82d33188c8f363504e3f129e278e71574a1639e65f5d49cb1c",
+    "pbkdf2.ts": "9d4d04bd85af8cffb0cecc7ca08fbad7b28952f6bed54c04ecc0760c0e872fbd",
+    "poly1305.ts": "7b1e1cee6132781e0288623d3cc97e338f0bc938883d1f4f76370829fe1714f7",
+    "sha1.ts": "8c762f61652c004edcfb25152b156e60ee8bee9caff92266e9319ff746d437f0",
+    "sha256.ts": "9935b290e91df1a472e08c3ae76a9d30d065f7b09e7500b5366f1d385983b3d0",
+    "sha512.ts": "6d6df6cc83d05ab7ab4c3cdcf18c37aa9432fe421c1034461055e1ec7fac19ea",
+    "xchacha20-poly1305.ts": "d8df544fcea0df41571b285922f0dc1b3b9270432b3fe4cfabee4f906c65a37c",
+    "ziran_crypto.h": "552d94c38e9daab3340d4d989c61ddebf5f954687a63b0c22961a65e38865aa5",
+    "zx-package.json": "3eb5e548b6632ffc8240aa1045811b4f3c74f1e76da5b44a239f1ddc3eb1a88e"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -31,9 +35,8 @@
       "status": "open",
       "title": "Caller manages nonce and one-time keys",
       "files": [
-        "chacha20.ts",
-        "chacha20-poly1305.ts",
-        "poly1305.ts"
+        "ciphers.c",
+        "native.c"
       ],
       "evidence": "The exported primitives accept a caller-supplied nonce, starting counter or Poly1305 key and preserve no per-key use state. The ChaCha20 counter range check only covers one invocation.",
       "recommendation": "Keep nonce allocation at the key owner and use a unique range per encryption. Document one-time key ownership where raw Poly1305 is used."
@@ -44,21 +47,13 @@
       "status": "open",
       "title": "Intermediate secret bytes lack guaranteed erasure",
       "files": [
-        "chacha20.ts",
-        "chacha20-poly1305.ts",
-        "poly1305.ts",
-        "hmac.ts",
-        "hkdf.ts",
-        "xchacha20-poly1305.ts",
-        "blake2b.ts",
-        "pbkdf2.ts",
-        "pbkdf2.c",
-        "pbkdf2-web.ts",
-        "sha-padding.ts",
-        "sha1.ts",
-        "sha512.ts"
+        "ciphers.c",
+        "hashes.c",
+        "native.c",
+        "derive_job.c",
+        "pbkdf2.c"
       ],
-      "evidence": "The generated stream blocks, Poly1305 state and HMAC/HKDF work arrays leave ordinary values in the runtime. XChaCha only overwrites its derived subkey array. Keyed BLAKE2b keeps a padded key block and working state in managed arrays. The PBKDF2 providers cleanse mutable work buffers, while serialization leaves password and result copies in managed strings until garbage collection. SHA-1 and SHA-512 pad a separate copy of the input, which can contain keyed HMAC material.",
+      "evidence": "C buffers are generally cleared with zx_crypto_clear. The caller input and output arrays, compiler temporaries, runtime copies and exceptional allocations can outlive these clears.",
       "recommendation": "Document the runtime lifetime boundary and validate any future erasure contract against runtime and optimized native builds."
     },
     {
@@ -67,10 +62,10 @@
       "status": "open",
       "title": "Timing behavior has not been established",
       "files": [
-        "chacha20-poly1305.ts",
-        "poly1305.ts"
+        "ciphers.c",
+        "hashes.c"
       ],
-      "evidence": "Tag comparison accumulates differences over the fixed tag length, then branches once before decrypting. Managed-number operations and generated native code have not been measured or proven constant-time.",
+      "evidence": "The C tag loop combines all 16 byte differences before branching to decrypt. This review does not establish timing properties of the compiler output or WASM engine.",
       "recommendation": "Review runtime and generated code and use target-specific timing evidence where a side-channel guarantee is required."
     },
     {
@@ -79,11 +74,10 @@
       "status": "open",
       "title": "PBKDF2 salt and work factor are application policy",
       "files": [
-        "pbkdf2.ts",
         "pbkdf2.c",
-        "pbkdf2-web.ts"
+        "derive_job.c"
       ],
-      "evidence": "All three entry boundaries accept an empty salt and an iteration count of one. These parameters can reproduce existing data formats. A specific storage policy is set by the caller when it writes a new record.",
+      "evidence": "The shared C adapter accepts an empty salt and rounds from 1 through 1000000. The caller chooses the salt and work factor for its credential format.",
       "recommendation": "Review new-record salt generation, iteration policies and format upgrades at each application caller against the intended storage threat model."
     },
     {
@@ -94,10 +88,22 @@
       "files": [
         "sha1.ts",
         "hmac.ts",
-        "zx-package.json"
+        "hashes.c",
+        "native.c"
       ],
       "evidence": "The SHA-1 digest and HMAC are public package entries for interoperability with existing authenticator credentials. Callers select the algorithm without a module-level policy gate.",
       "recommendation": "Limit SHA-1 to compatibility with existing protocol records. Prefer SHA-256 or SHA-512 for new authenticator credentials where providers support them and track the NIST transition."
+    },
+    {
+      "id": "CRYPTO-06",
+      "severity": "low",
+      "status": "open",
+      "title": "Byte-array arguments allocate caller-sized scratch space",
+      "files": [
+        "native.c"
+      ],
+      "evidence": "One-shot hash and cipher bindings allocate copies based on the input arrays and return managed arrays. Key and nonce fields have algorithm-specific sizes, while general message and associated data length depend on the caller.",
+      "recommendation": "Apply transport and storage size limits at the caller before decoding remote values into crypto arguments."
     }
   ],
   "limitations": [
@@ -248,6 +254,37 @@
         "zx-package.json"
       ],
       "scope": "Checked the peer versions ziran/bytes@346b36e1d0ea, ziran/host@3e9b517b8be8, ziran/json@1c684f56d21c, ziran/text@699ee8292af7 against the corrected SDK declarations at adf393fc3769. Existing provider source hashes remain covered by their preceding reviews."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "c7c2a9edd4b7ef086e4da6c8ab8536aa0280f783",
+      "files": [
+        "blake2b.ts",
+        "chacha20-poly1305.ts",
+        "chacha20.ts",
+        "ciphers.c",
+        "derive_job.c",
+        "derive_job.h",
+        "hashes.c",
+        "hkdf.ts",
+        "hmac.ts",
+        "native.c",
+        "native.json",
+        "pbkdf2-web.ts",
+        "pbkdf2.c",
+        "pbkdf2.ts",
+        "poly1305.ts",
+        "service.json",
+        "sha-padding.ts",
+        "sha1.ts",
+        "sha256.ts",
+        "sha512.ts",
+        "xchacha20-poly1305.ts",
+        "ziran_crypto.h",
+        "zx-package.json"
+      ],
+      "scope": "Reviewed the typed bindings, byte conversion, SHA update, padding and HMAC, HKDF, BLAKE2b, ChaCha20 counter limit, Poly1305 carry and tag handling, PBKDF2 work and shared derivation state. Seal builds the authenticated data and length input. Open scans every tag byte before decrypting. The HKDF entry caps output at 8160 bytes. Native copies and secret work buffers are generally cleared. Runtime byte arrays and implementation temporaries still hold secret values. Browser worker code and source archive build were read at Tao 3cf0a05. Algorithm validation and native or Wasm timing were outside scope."
     }
   ]
 }

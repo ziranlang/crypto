@@ -1,4 +1,4 @@
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 // RFC 8439 ciphertext followed by its 16-byte tag. The caller supplies a unique
 // nonce for each message under a key. No random generator or host is imported.

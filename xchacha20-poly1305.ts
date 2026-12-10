@@ -1,4 +1,4 @@
-import { native } from "ziran/host";
+import { native } from "ziran";
 
 // The caller supplies a fresh 24-byte nonce. Ciphertext includes its 16-byte tag.
 export const seal: (

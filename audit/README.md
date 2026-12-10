@@ -1,5 +1,17 @@
 # Crypto source review
 
+Source follow-up at `c7c2a9e`. Reviewed the typed bindings, byte conversion,
+SHA update, padding and HMAC, HKDF, BLAKE2b, ChaCha20 counter limit,
+Poly1305 carry and tag handling, PBKDF2 work and shared derivation state.
+Seal builds the authenticated data and length input. Open scans every tag
+byte before decrypting. The HKDF entry caps output at 8160 bytes. Native
+copies and secret work buffers are generally cleared. Runtime byte arrays
+and implementation temporaries still hold secret values. Browser worker code
+and source archive build were read at Tao 3cf0a05. Algorithm validation and
+native or Wasm timing were outside scope.
+
+## Earlier provider review
+
 The report records the current source digests and Git baseline for the
 TypeScript primitives, native and browser providers, and package entry map.
 The Codex-assisted internal review covers the implementation and public API.
