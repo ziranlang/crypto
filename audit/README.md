@@ -130,3 +130,6 @@ garbage can still decode. The padding check runs on the local vault only.
 Use openSslDecrypt only to read existing legacy vaults on the device that owns
 them, and store new secrets with an authenticated construction such as
 XChaCha20-Poly1305.
+
+The manifest follow-up at `937c7508e32a` verified the description edit.
+All other manifest fields and reviewed source fingerprints matched.
