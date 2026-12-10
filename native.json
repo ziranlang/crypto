@@ -1,0 +1,14 @@
+{
+  "register": "zx_crypto_register",
+  "sources": ["hashes.c", "ciphers.c", "native.c", "pbkdf2.c"],
+  "native": {
+    "sources": ["derive_job.c"]
+  },
+  "android": {
+    "sources": ["derive_job.c"]
+  },
+  "web": {
+    "sources": ["derive_job.c"],
+    "packages": ["crypto_worker"]
+  }
+}

@@ -49,21 +49,11 @@
     }
   },
   "dependencies": {
-    "ziran/bytes": "346b36e1d0ea9e659fd2537be66495a6a68784e1",
-    "ziran/host": "3e9b517b8be891b3f826fff16d326dacadeadf27",
-    "ziran/json": "1c684f56d21c74a8347a205b700d3b73624f48ac",
-    "ziran/text": "699ee8292af78b2b8082451f0dcec05cf83e5349"
+    "ziran/host": "3e9b517b8be891b3f826fff16d326dacadeadf27"
   },
   "hosts": {
-    "service": "service.json",
-    "link_service": true,
-    "include": [
-      "pbkdf2.c",
-      "pbkdf2-web.ts"
-    ]
+    "native": "native.json",
+    "include": ["derive_job.h", "ziran_crypto.h"]
   },
-  "assets": [
-    "audit/README.md",
-    "audit/report.json"
-  ]
+  "assets": ["audit/README.md", "audit/report.json"]
 }
