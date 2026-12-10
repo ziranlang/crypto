@@ -100,3 +100,33 @@ in consumers.
 The declaration refresh advances the peer manifest pins for
 ziran/bytes@346b36e1d0ea, ziran/host@3e9b517b8be8, ziran/json@1c684f56d21c,
 ziran/text@699ee8292af7.
+
+## OpenSSL vault follow-up
+
+Follow-up at `bc273f6`. Added openssl.c and openssl.ts. openSslDecrypt accepts
+the base64 output of openssl enc -aes-256-cbc -md sha512 -pbkdf2 -iter N -a,
+skips whitespace, checks the Salted__ header, derives a 48-byte key and IV with
+PBKDF2-HMAC-SHA512 and decrypts AES-256-CBC. The AES S-box and its inverse are
+computed with GF(2^8) arithmetic instead of table lookups. The binding bounds
+the text to 64 KiB, the passphrase to 1024 bytes and the work factor to
+10,000,000, rejects bad padding and plaintext containing NUL, and clears the
+key, IV, round keys and plaintext buffers. Local checks matched the FIPS-197
+AES-256 decryption vector and decrypted vaults written by the openssl command
+line with wrapped, single-line and CRLF base64, one and several blocks and two
+work factors, under AddressSanitizer and UndefinedBehaviorSanitizer. Wrong
+passphrases, a changed ciphertext byte, invalid base64, NUL plaintext and a zero
+work factor returned undefined. The file compiled for Android arm64 and armv7.
+The browser build was not run.
+
+### CRYPTO-07 OpenSSL enc vaults are unauthenticated CBC
+
+Medium severity. `openssl.c`, `native.c`.
+
+The openssl enc format has no authentication tag. A wrong passphrase is detected
+only by PKCS#7 padding, which about one wrong passphrase in 256 satisfies; the
+binding then rejects plaintext containing NUL, as the legacy CLI did, but other
+garbage can still decode. The padding check runs on the local vault only.
+
+Use openSslDecrypt only to read existing legacy vaults on the device that owns
+them, and store new secrets with an authenticated construction such as
+XChaCha20-Poly1305.

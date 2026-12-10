@@ -3,8 +3,8 @@
   "module": "ziran/crypto-module",
   "audit_kind": "source-review",
   "reviewer": "Codex-assisted internal review",
-  "reviewed_at": "2026-12-09",
-  "source_commit": "fbd4f4034eb0bc37096baa1622434708939d001c",
+  "reviewed_at": "2026-12-10",
+  "source_commit": "bc273f6a7ebcf2ffa5dd41df836a3828ec614571",
   "source_files": {
     "blake2b.ts": "bc1c8ef43a9903766c118144cb68df58c21bd5c03d996f44e1c09720e731a3bd",
     "chacha20-poly1305.ts": "f7156639bc8092ff4f7434eade2e345e1a7a8123d299400e55e6ef0d25ff7342",
@@ -15,8 +15,10 @@
     "hashes.c": "74e8b18a22e8ec208b803e3e98e2992b398c23deb00d2ea78817d7d88bdb363c",
     "hkdf.ts": "f4683370e5ce3f7096adfcd870f4e4f0d5552115fa37a4575067f4d56ede683d",
     "hmac.ts": "988652433709763d30bf6fb33f2dfa14807ab27fca3580eb3d4ab9b244ba18a5",
-    "native.c": "ffcced6270aaf8795962c93983cfe35dc0d6c079c2270e53425322772f8c34ce",
-    "native.json": "65c6c202bd2f7bbbc81bbd5ae42a7ad8eb30549d4ccc9ac82811de30cde70e94",
+    "native.c": "c629f2010071fed8e4143a9b1e453127ee6aac503875c4b89980c4dd1cd4f672",
+    "native.json": "c26602130d4fbd83f393aa70b0e4e6cfcdef06070ed24527566805f24bc452d7",
+    "openssl.c": "0ecda815ca6459f79121b7d02e7f793473077a9964c26b82cad02d045348fdd5",
+    "openssl.ts": "c389fbe2ae590e42fa0568eda5adae6e639e82b6e34aa6f941cc5e7934957b5b",
     "pbkdf2.c": "5be08c1bb5eace82d33188c8f363504e3f129e278e71574a1639e65f5d49cb1c",
     "pbkdf2.ts": "9d4d04bd85af8cffb0cecc7ca08fbad7b28952f6bed54c04ecc0760c0e872fbd",
     "poly1305.ts": "7b1e1cee6132781e0288623d3cc97e338f0bc938883d1f4f76370829fe1714f7",
@@ -24,8 +26,8 @@
     "sha256.ts": "9935b290e91df1a472e08c3ae76a9d30d065f7b09e7500b5366f1d385983b3d0",
     "sha512.ts": "6d6df6cc83d05ab7ab4c3cdcf18c37aa9432fe421c1034461055e1ec7fac19ea",
     "xchacha20-poly1305.ts": "d8df544fcea0df41571b285922f0dc1b3b9270432b3fe4cfabee4f906c65a37c",
-    "ziran_crypto.h": "552d94c38e9daab3340d4d989c61ddebf5f954687a63b0c22961a65e38865aa5",
-    "zx-package.json": "3eb5e548b6632ffc8240aa1045811b4f3c74f1e76da5b44a239f1ddc3eb1a88e"
+    "ziran_crypto.h": "bb558f0129cadd10c528554cceaa5f655a8f2e685ffe71c01b5c8f803f914aae",
+    "zx-package.json": "42ea211a37132f990b2de15a6d9d04597aa248545b972f1d05351f9851833f2f"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -104,13 +106,26 @@
       ],
       "evidence": "One-shot hash and cipher bindings allocate copies based on the input arrays and return managed arrays. Key and nonce fields have algorithm-specific sizes, while general message and associated data length depend on the caller.",
       "recommendation": "Apply transport and storage size limits at the caller before decoding remote values into crypto arguments."
+    },
+    {
+      "id": "CRYPTO-07",
+      "severity": "medium",
+      "status": "open",
+      "title": "OpenSSL enc vaults are unauthenticated CBC",
+      "files": [
+        "openssl.c",
+        "native.c"
+      ],
+      "evidence": "The openssl enc format has no authentication tag. A wrong passphrase is detected only by PKCS#7 padding, which about one wrong passphrase in 256 satisfies; the binding then rejects plaintext containing NUL, as the legacy CLI did, but other garbage can still decode. The padding check runs on the local vault only.",
+      "recommendation": "Use openSslDecrypt only to read existing legacy vaults on the device that owns them, and store new secrets with an authenticated construction such as XChaCha20-Poly1305."
     }
   ],
   "limitations": [
     "Internal source review. Independent evaluation, formal proof and validation testing are outside scope.",
     "Digests cover current module source and the host descriptor. Entropy, caller policies, provider binary validation, platform timing and key storage are outside this inventory.",
     "PBKDF2 executed on Linux and Chromium. Android evidence covers the arm64 cross-build.",
-    "SHA and HMAC source and deterministic vectors were reviewed. Authenticator enrollment, verifier-side rate limiting and target-specific timings were outside this module review."
+    "SHA and HMAC source and deterministic vectors were reviewed. Authenticator enrollment, verifier-side rate limiting and target-specific timings were outside this module review.",
+    "The OpenSSL enc follow-up did not measure timing on any target and did not run the browser build."
   ],
   "quantum": {
     "classification": "symmetric-and-hash",
@@ -189,6 +204,11 @@
       "title": "NIST SHA-1 transition notice",
       "url": "https://www.nist.gov/news-events/news/2022/12/nist-transitioning-away-sha-1-all-applications",
       "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "NIST FIPS 197, Advanced Encryption Standard",
+      "url": "https://csrc.nist.gov/pubs/fips/197/final",
+      "accessed_at": "2026-12-10"
     }
   ],
   "follow_up_reviews": [
@@ -285,6 +305,20 @@
         "zx-package.json"
       ],
       "scope": "Reviewed the typed bindings, byte conversion, SHA update, padding and HMAC, HKDF, BLAKE2b, ChaCha20 counter limit, Poly1305 carry and tag handling, PBKDF2 work and shared derivation state. Seal builds the authenticated data and length input. Open scans every tag byte before decrypting. The HKDF entry caps output at 8160 bytes. Native copies and secret work buffers are generally cleared. Runtime byte arrays and implementation temporaries still hold secret values. Browser worker code and source archive build were read at Tao 3cf0a05. Algorithm validation and native or Wasm timing were outside scope."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Claude-assisted internal review",
+      "source_commit": "bc273f6a7ebcf2ffa5dd41df836a3828ec614571",
+      "files": [
+        "native.c",
+        "native.json",
+        "openssl.c",
+        "openssl.ts",
+        "ziran_crypto.h",
+        "zx-package.json"
+      ],
+      "scope": "Added openssl.c and openssl.ts. openSslDecrypt accepts the base64 output of openssl enc -aes-256-cbc -md sha512 -pbkdf2 -iter N -a, skips whitespace, checks the Salted__ header, derives a 48-byte key and IV with PBKDF2-HMAC-SHA512 and decrypts AES-256-CBC. The AES S-box and its inverse are computed with GF(2^8) arithmetic instead of table lookups. The binding bounds the text to 64 KiB, the passphrase to 1024 bytes and the work factor to 10,000,000, rejects bad padding and plaintext containing NUL, and clears the key, IV, round keys and plaintext buffers. Local checks matched the FIPS-197 AES-256 decryption vector and decrypted vaults written by the openssl command line with wrapped, single-line and CRLF base64, one and several blocks and two work factors, under AddressSanitizer and UndefinedBehaviorSanitizer. Wrong passphrases, a changed ciphertext byte, invalid base64, NUL plaintext and a zero work factor returned undefined. The file compiled for Android arm64 and armv7. The browser build was not run."
     }
   ]
 }
