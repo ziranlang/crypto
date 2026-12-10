@@ -236,6 +236,37 @@ AEAD_BINDING(open_chacha20, 12, 1)
 AEAD_BINDING(seal_xchacha20, 24, 0)
 AEAD_BINDING(open_xchacha20, 24, 1)
 
+static ZxValue openssl_decrypt(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                               size_t count) {
+  (void)self;
+  if (count != 3 || args[0].type != ZX_STRING || args[1].type != ZX_STRING ||
+      !integer(args[2], 1, 10000000) || args[0].heap->length > 65536 ||
+      args[1].heap->length > 1024) {
+    return zx_void();
+  }
+  size_t text_size = 0, pass_size = 0;
+  char *text = zx_to_utf8_bytes(r, args[0], &text_size);
+  char *pass = zx_to_utf8_bytes(r, args[1], &pass_size);
+  uint8_t *plain = buffer(text_size);
+  ZxCryptoBytes passphrase = {(const uint8_t *)pass, pass_size};
+  size_t size =
+      text_size > 65536 || pass_size > 1024
+          ? 0
+          : zx_crypto_openssl_decrypt((const uint8_t *)text, text_size, passphrase,
+                                      (uint32_t)args[2].number, plain);
+  int valid = size > 0;
+  for (size_t i = 0; i < size; i++) {
+    valid &= plain[i] != 0;
+  }
+  ZxValue value = valid ? zx_utf8_bytes(r, (const char *)plain, size) : zx_void();
+  zx_crypto_clear(plain, text_size);
+  zx_crypto_clear(pass, pass_size);
+  free(plain);
+  free(pass);
+  free(text);
+  return value;
+}
+
 void zx_crypto_register_pbkdf2(ZxRuntime *r);
 
 void zx_crypto_register(ZxRuntime *r, void *host) {
@@ -258,4 +289,5 @@ void zx_crypto_register(ZxRuntime *r, void *host) {
   zx_register_native(r, "crypto.openChacha20", open_chacha20);
   zx_register_native(r, "crypto.sealXchacha20", seal_xchacha20);
   zx_register_native(r, "crypto.openXchacha20", open_xchacha20);
+  zx_register_native(r, "crypto.openSslDecrypt", openssl_decrypt);
 }

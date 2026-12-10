@@ -32,5 +32,10 @@ int zx_crypto_seal(const uint8_t key[32], ZxCryptoBytes nonce, ZxCryptoBytes pla
 int zx_crypto_open(const uint8_t key[32], ZxCryptoBytes nonce, ZxCryptoBytes sealed,
                    ZxCryptoBytes aad, uint8_t *out);
 void zx_crypto_clear(void *buffer, size_t length);
+void zx_crypto_aes256_decrypt_block(const uint8_t key[32], const uint8_t in[16],
+                                    uint8_t out[16]);
+size_t zx_crypto_openssl_decrypt(const uint8_t *text, size_t length,
+                                 ZxCryptoBytes passphrase, uint32_t rounds,
+                                 uint8_t *out);
 
 #endif

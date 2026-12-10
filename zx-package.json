@@ -27,6 +27,10 @@
       "source": "pbkdf2.ts",
       "kind": "library"
     },
+    "openssl": {
+      "source": "openssl.ts",
+      "kind": "library"
+    },
     "poly1305": {
       "source": "poly1305.ts",
       "kind": "library"
