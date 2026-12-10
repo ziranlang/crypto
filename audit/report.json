@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "module": "ziran/crypto-module",
+  "module": "ziran/crypto",
   "audit_kind": "source-review",
   "reviewer": "Codex-assisted internal review",
   "reviewed_at": "2026-12-10",
@@ -27,7 +27,7 @@
     "sha512.ts": "6d6df6cc83d05ab7ab4c3cdcf18c37aa9432fe421c1034461055e1ec7fac19ea",
     "xchacha20-poly1305.ts": "d8df544fcea0df41571b285922f0dc1b3b9270432b3fe4cfabee4f906c65a37c",
     "ziran_crypto.h": "bb558f0129cadd10c528554cceaa5f655a8f2e685ffe71c01b5c8f803f914aae",
-    "zx-package.json": "2ad51aa9c2494ea82cc90a55b7b4b6f3619c21fb69b18cb7a35f62af31956f6d"
+    "zx-package.json": "5f675b623b2d272ebed5e6f04faa0ca3578c83c86ed5ca9267509dafacc25bda"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -328,6 +328,15 @@
         "zx-package.json"
       ],
       "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Claude-assisted internal review",
+      "source_commit": "ae61666a908d7e15a64c010c3f5be899c52a6f9b",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "The package name changed from ziran/crypto-module to ziran/crypto after the module joined the legacy repository's history. No other manifest field or source changed. All other reviewed source fingerprints matched. The report's module field follows the new package name."
     }
   ]
 }
