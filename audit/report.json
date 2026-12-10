@@ -1,0 +1,333 @@
+{
+  "format": 1,
+  "module": "ziran/crypto-module",
+  "audit_kind": "source-review",
+  "reviewer": "Codex-assisted internal review",
+  "reviewed_at": "2026-12-10",
+  "source_commit": "bc273f6a7ebcf2ffa5dd41df836a3828ec614571",
+  "source_files": {
+    "blake2b.ts": "bc1c8ef43a9903766c118144cb68df58c21bd5c03d996f44e1c09720e731a3bd",
+    "chacha20-poly1305.ts": "f7156639bc8092ff4f7434eade2e345e1a7a8123d299400e55e6ef0d25ff7342",
+    "chacha20.ts": "8bc5e1f141570d96f820d02197aacab68a80f37a32e8d425bc1614b34d6262d1",
+    "ciphers.c": "fa7addba4e9acad04d7bbdbc25261e5cf3c0628a10154c144b23c940f62b7c7b",
+    "derive_job.c": "a3013cdf22df51ef684153a4153550e02d55b2db9aba7fdf7e5c3fb0e39bf641",
+    "derive_job.h": "2d2a986ed6b1a2f2c35befac00fbc781070419dcd950626a73337002d7e622eb",
+    "hashes.c": "74e8b18a22e8ec208b803e3e98e2992b398c23deb00d2ea78817d7d88bdb363c",
+    "hkdf.ts": "f4683370e5ce3f7096adfcd870f4e4f0d5552115fa37a4575067f4d56ede683d",
+    "hmac.ts": "988652433709763d30bf6fb33f2dfa14807ab27fca3580eb3d4ab9b244ba18a5",
+    "native.c": "c629f2010071fed8e4143a9b1e453127ee6aac503875c4b89980c4dd1cd4f672",
+    "native.json": "c26602130d4fbd83f393aa70b0e4e6cfcdef06070ed24527566805f24bc452d7",
+    "openssl.c": "0ecda815ca6459f79121b7d02e7f793473077a9964c26b82cad02d045348fdd5",
+    "openssl.ts": "c389fbe2ae590e42fa0568eda5adae6e639e82b6e34aa6f941cc5e7934957b5b",
+    "pbkdf2.c": "5be08c1bb5eace82d33188c8f363504e3f129e278e71574a1639e65f5d49cb1c",
+    "pbkdf2.ts": "9d4d04bd85af8cffb0cecc7ca08fbad7b28952f6bed54c04ecc0760c0e872fbd",
+    "poly1305.ts": "7b1e1cee6132781e0288623d3cc97e338f0bc938883d1f4f76370829fe1714f7",
+    "sha1.ts": "8c762f61652c004edcfb25152b156e60ee8bee9caff92266e9319ff746d437f0",
+    "sha256.ts": "9935b290e91df1a472e08c3ae76a9d30d065f7b09e7500b5366f1d385983b3d0",
+    "sha512.ts": "6d6df6cc83d05ab7ab4c3cdcf18c37aa9432fe421c1034461055e1ec7fac19ea",
+    "xchacha20-poly1305.ts": "d8df544fcea0df41571b285922f0dc1b3b9270432b3fe4cfabee4f906c65a37c",
+    "ziran_crypto.h": "bb558f0129cadd10c528554cceaa5f655a8f2e685ffe71c01b5c8f803f914aae",
+    "zx-package.json": "2ad51aa9c2494ea82cc90a55b7b4b6f3619c21fb69b18cb7a35f62af31956f6d"
+  },
+  "status": "reviewed-with-findings",
+  "findings": [
+    {
+      "id": "CRYPTO-01",
+      "severity": "medium",
+      "status": "open",
+      "title": "Caller manages nonce and one-time keys",
+      "files": [
+        "ciphers.c",
+        "native.c"
+      ],
+      "evidence": "The exported primitives accept a caller-supplied nonce, starting counter or Poly1305 key and preserve no per-key use state. The ChaCha20 counter range check only covers one invocation.",
+      "recommendation": "Keep nonce allocation at the key owner and use a unique range per encryption. Document one-time key ownership where raw Poly1305 is used."
+    },
+    {
+      "id": "CRYPTO-02",
+      "severity": "medium",
+      "status": "open",
+      "title": "Intermediate secret bytes lack guaranteed erasure",
+      "files": [
+        "ciphers.c",
+        "hashes.c",
+        "native.c",
+        "derive_job.c",
+        "pbkdf2.c"
+      ],
+      "evidence": "C buffers are generally cleared with zx_crypto_clear. The caller input and output arrays, compiler temporaries, runtime copies and exceptional allocations can outlive these clears.",
+      "recommendation": "Document the runtime lifetime boundary and validate any future erasure contract against runtime and optimized native builds."
+    },
+    {
+      "id": "CRYPTO-03",
+      "severity": "medium",
+      "status": "open",
+      "title": "Timing behavior has not been established",
+      "files": [
+        "ciphers.c",
+        "hashes.c"
+      ],
+      "evidence": "The C tag loop combines all 16 byte differences before branching to decrypt. This review does not establish timing properties of the compiler output or WASM engine.",
+      "recommendation": "Review runtime and generated code and use target-specific timing evidence where a side-channel guarantee is required."
+    },
+    {
+      "id": "CRYPTO-04",
+      "severity": "medium",
+      "status": "open",
+      "title": "PBKDF2 salt and work factor are application policy",
+      "files": [
+        "pbkdf2.c",
+        "derive_job.c"
+      ],
+      "evidence": "The shared C adapter accepts an empty salt and rounds from 1 through 1000000. The caller chooses the salt and work factor for its credential format.",
+      "recommendation": "Review new-record salt generation, iteration policies and format upgrades at each application caller against the intended storage threat model."
+    },
+    {
+      "id": "CRYPTO-05",
+      "severity": "medium",
+      "status": "open",
+      "title": "SHA-1 selection is caller policy",
+      "files": [
+        "sha1.ts",
+        "hmac.ts",
+        "hashes.c",
+        "native.c"
+      ],
+      "evidence": "The SHA-1 digest and HMAC are public package entries for interoperability with existing authenticator credentials. Callers select the algorithm without a module-level policy gate.",
+      "recommendation": "Limit SHA-1 to compatibility with existing protocol records. Prefer SHA-256 or SHA-512 for new authenticator credentials where providers support them and track the NIST transition."
+    },
+    {
+      "id": "CRYPTO-06",
+      "severity": "low",
+      "status": "open",
+      "title": "Byte-array arguments allocate caller-sized scratch space",
+      "files": [
+        "native.c"
+      ],
+      "evidence": "One-shot hash and cipher bindings allocate copies based on the input arrays and return managed arrays. Key and nonce fields have algorithm-specific sizes, while general message and associated data length depend on the caller.",
+      "recommendation": "Apply transport and storage size limits at the caller before decoding remote values into crypto arguments."
+    },
+    {
+      "id": "CRYPTO-07",
+      "severity": "medium",
+      "status": "open",
+      "title": "OpenSSL enc vaults are unauthenticated CBC",
+      "files": [
+        "openssl.c",
+        "native.c"
+      ],
+      "evidence": "The openssl enc format has no authentication tag. A wrong passphrase is detected only by PKCS#7 padding, which about one wrong passphrase in 256 satisfies; the binding then rejects plaintext containing NUL, as the legacy CLI did, but other garbage can still decode. The padding check runs on the local vault only.",
+      "recommendation": "Use openSslDecrypt only to read existing legacy vaults on the device that owns them, and store new secrets with an authenticated construction such as XChaCha20-Poly1305."
+    }
+  ],
+  "limitations": [
+    "Internal source review. Independent evaluation, formal proof and validation testing are outside scope.",
+    "Digests cover current module source and the host descriptor. Entropy, caller policies, provider binary validation, platform timing and key storage are outside this inventory.",
+    "PBKDF2 executed on Linux and Chromium. Android evidence covers the arm64 cross-build.",
+    "SHA and HMAC source and deterministic vectors were reviewed. Authenticator enrollment, verifier-side rate limiting and target-specific timings were outside this module review.",
+    "The OpenSSL enc follow-up did not measure timing on any target and did not run the browser build."
+  ],
+  "quantum": {
+    "classification": "symmetric-and-hash",
+    "algorithms": [
+      "ChaCha20-Poly1305",
+      "XChaCha20-Poly1305",
+      "SHA-256",
+      "HMAC-SHA-256",
+      "HKDF-SHA-256",
+      "BLAKE2b",
+      "PBKDF2-HMAC-SHA-256",
+      "SHA-512",
+      "HMAC-SHA-512",
+      "SHA-1 (compatibility)",
+      "HMAC-SHA-1 (compatibility)"
+    ],
+    "notes": "No asymmetric authentication or key establishment. The SHA-256 classical collision claim differs from its preimage claim. Neither the module nor its runtime has a FIPS validation claim. BLAKE2b and PBKDF2 add hashing, keyed authentication and password-based derivation. Their presence does not change the public-key migration requirements. NIST plans to end use of SHA-1 for applying cryptographic protection by December 31, 2030."
+  },
+  "references": [
+    {
+      "title": "NIST IR 8547, Transition to Post-Quantum Cryptography Standards",
+      "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "NSA Commercial National Security Algorithm Suite",
+      "url": "https://www.nsa.gov/Resources/CNSA-Suite/",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "RFC 8439, ChaCha20 and Poly1305",
+      "url": "https://www.rfc-editor.org/rfc/rfc8439",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "RFC 5869, HKDF",
+      "url": "https://www.rfc-editor.org/rfc/rfc5869",
+      "accessed_at": "2026-12-08"
+    },
+    {
+      "title": "RFC 7693, BLAKE2 Cryptographic Hash and Message Authentication Code",
+      "url": "https://www.rfc-editor.org/rfc/rfc7693.html",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "RFC 8018, PKCS #5 Password-Based Cryptography",
+      "url": "https://www.rfc-editor.org/rfc/rfc8018.html",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "NIST SP 800-132, Password-Based Key Derivation for Storage Applications",
+      "url": "https://csrc.nist.gov/pubs/sp/800/132/final",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "W3C Web Cryptography API, PBKDF2",
+      "url": "https://www.w3.org/TR/WebCryptoAPI/#pbkdf2",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "NIST FIPS 180-4, Secure Hash Standard",
+      "url": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "RFC 2104, HMAC",
+      "url": "https://www.rfc-editor.org/rfc/rfc2104",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "RFC 6238, Time-Based One-Time Password Algorithm",
+      "url": "https://www.rfc-editor.org/rfc/rfc6238",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "NIST SHA-1 transition notice",
+      "url": "https://www.nist.gov/news-events/news/2022/12/nist-transitioning-away-sha-1-all-applications",
+      "accessed_at": "2026-12-09"
+    },
+    {
+      "title": "NIST FIPS 197, Advanced Encryption Standard",
+      "url": "https://csrc.nist.gov/pubs/fips/197/final",
+      "accessed_at": "2026-12-10"
+    }
+  ],
+  "follow_up_reviews": [
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "1505db8b07f6b457bf3b3e40972668aa688925ee",
+      "files": [
+        "blake2b.ts",
+        "pbkdf2-web.ts",
+        "pbkdf2.c",
+        "pbkdf2.ts",
+        "service.json",
+        "zx-package.json"
+      ],
+      "scope": "Reviewed the sequential BLAKE2b keyed and unkeyed byte path, the native OpenSSL and browser Web Crypto PBKDF2 providers, their job lifecycle, and the package linkage. Linux and Chromium executions matched reference vectors and exercised request bounds, busy, cancel and result consumption. Android was cross-built for arm64."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "fbd4f4034eb0bc37096baa1622434708939d001c",
+      "files": [
+        "hmac.ts",
+        "sha-padding.ts",
+        "sha1.ts",
+        "sha512.ts",
+        "zx-package.json"
+      ],
+      "scope": "Reviewed SHA-1 and SHA-512 compression, shared byte padding and HMAC composition, and the SDK entries. Tao ZX matched 102 Python digest, HMAC and invalid-byte comparisons and all 18 RFC 6238 code vectors. Node crypto matched 288 independently generated HMAC cases."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "0cec30f91a755a33e584bdc486a9aaee4cd11091",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Traced the changed pins (ziran/host) through the current package cohort. The Android host now resolves app Java classes through the application class loader on native-created threads. Peer manifest and review updates preserve the already reviewed provider source hashes."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "2ff0203f5b5e8ffe3d5b787aa29078ce37a183a9",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Reviewed exact package dependencies ziran/bytes against the Ziran cohort. The shared bytes C implementation retains lowercase hex output and unpadded base64url with canonical trailing-bit checks. All previously reviewed provider source hashes matched."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "1e33a850e610558933c2df7469f80246ab90a5d9",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the package dependency targets ziran/bytes@71aa8c1, ziran/host@e3b4f6b, ziran/json@3e41139, ziran/text@b1f8fbe with Tao SDK 39b6b8b. Reviewed the Host additions that resolve explicit native service names through the embedding. The Text pin retains UTF-8 encoding and shared JSON source behavior. The JSON revision is a compiler-output version, with a separate public predicate issue that affects type checking in consumers."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "1e33a850e610558933c2df7469f80246ab90a5d9",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Checked the peer versions ziran/bytes@346b36e1d0ea, ziran/host@3e9b517b8be8, ziran/json@1c684f56d21c, ziran/text@699ee8292af7 against the corrected SDK declarations at adf393fc3769. Existing provider source hashes remain covered by their preceding reviews."
+    },
+    {
+      "reviewed_at": "2026-12-09",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "c7c2a9edd4b7ef086e4da6c8ab8536aa0280f783",
+      "files": [
+        "blake2b.ts",
+        "chacha20-poly1305.ts",
+        "chacha20.ts",
+        "ciphers.c",
+        "derive_job.c",
+        "derive_job.h",
+        "hashes.c",
+        "hkdf.ts",
+        "hmac.ts",
+        "native.c",
+        "native.json",
+        "pbkdf2-web.ts",
+        "pbkdf2.c",
+        "pbkdf2.ts",
+        "poly1305.ts",
+        "service.json",
+        "sha-padding.ts",
+        "sha1.ts",
+        "sha256.ts",
+        "sha512.ts",
+        "xchacha20-poly1305.ts",
+        "ziran_crypto.h",
+        "zx-package.json"
+      ],
+      "scope": "Reviewed the typed bindings, byte conversion, SHA update, padding and HMAC, HKDF, BLAKE2b, ChaCha20 counter limit, Poly1305 carry and tag handling, PBKDF2 work and shared derivation state. Seal builds the authenticated data and length input. Open scans every tag byte before decrypting. The HKDF entry caps output at 8160 bytes. Native copies and secret work buffers are generally cleared. Runtime byte arrays and implementation temporaries still hold secret values. Browser worker code and source archive build were read at Tao 3cf0a05. Algorithm validation and native or Wasm timing were outside scope."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Claude-assisted internal review",
+      "source_commit": "bc273f6a7ebcf2ffa5dd41df836a3828ec614571",
+      "files": [
+        "native.c",
+        "native.json",
+        "openssl.c",
+        "openssl.ts",
+        "ziran_crypto.h",
+        "zx-package.json"
+      ],
+      "scope": "Added openssl.c and openssl.ts. openSslDecrypt accepts the base64 output of openssl enc -aes-256-cbc -md sha512 -pbkdf2 -iter N -a, skips whitespace, checks the Salted__ header, derives a 48-byte key and IV with PBKDF2-HMAC-SHA512 and decrypts AES-256-CBC. The AES S-box and its inverse are computed with GF(2^8) arithmetic instead of table lookups. The binding bounds the text to 64 KiB, the passphrase to 1024 bytes and the work factor to 10,000,000, rejects bad padding and plaintext containing NUL, and clears the key, IV, round keys and plaintext buffers. Local checks matched the FIPS-197 AES-256 decryption vector and decrypted vaults written by the openssl command line with wrapped, single-line and CRLF base64, one and several blocks and two work factors, under AddressSanitizer and UndefinedBehaviorSanitizer. Wrong passphrases, a changed ciphertext byte, invalid base64, NUL plaintext and a zero work factor returned undefined. The file compiled for Android arm64 and armv7. The browser build was not run."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Codex-assisted internal review",
+      "source_commit": "937c7508e32af5228fb712345628ab37372eb134",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
+    }
+  ]
+}
