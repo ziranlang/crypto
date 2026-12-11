@@ -290,6 +290,7 @@ void zx_crypto_register(ZxRuntime *r, void *host) {
   zx_register_native(r, "crypto.sealXchacha20", seal_xchacha20);
   zx_register_native(r, "crypto.openXchacha20", open_xchacha20);
   zx_register_native(r, "crypto.openSslDecrypt", openssl_decrypt);
-  static const ZxGuestBinding guest_sha256[] = {{"crypto.sha256", sha256}, {NULL, NULL}};
+  static const ZxGuestBinding guest_sha256[] = {
+      {"crypto.digestSha256", digest_sha256}, {"crypto.sha256", sha256}, {NULL, NULL}};
   zx_register_guest_grant(r, "crypto-sha256", guest_sha256);
 }
