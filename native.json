@@ -4,6 +4,11 @@
   "native": {
     "sources": ["derive_job.c"]
   },
+  "windows": {
+    "sources": ["derive_job.c"],
+    "packages": ["libcrypto >= 3.0.0"],
+    "libraries": ["winpthread"]
+  },
   "android": {
     "sources": ["derive_job.c"]
   },
