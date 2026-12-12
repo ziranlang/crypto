@@ -273,6 +273,20 @@ static void sha_update(Sha *sha, ZxCryptoBytes input) {
   sha->length_high += sha->length < input.size;
   while (input.size) {
     if (!sha->used && input.size >= sha->block_size) {
+      /* Give the shared SHA-2 implementation a complete run of blocks. SHA-224
+         uses the same compression with a different initial state and digest. */
+      if ((sha->hash == ZX_CRYPTO_SHA256 || sha->hash == ZX_CRYPTO_SHA224) &&
+          input.size >= 2 * sha->block_size) {
+        size_t bytes = input.size - input.size % sha->block_size;
+        ZxSha256 blocks = {0};
+        memcpy(blocks.state, sha->state.narrow, sizeof blocks.state);
+        zx_sha256_update(&blocks, input.bytes, bytes);
+        memcpy(sha->state.narrow, blocks.state, sizeof blocks.state);
+        zx_crypto_clear(&blocks, sizeof blocks);
+        input.bytes += bytes;
+        input.size -= bytes;
+        continue;
+      }
       sha_compress(sha, input.bytes);
       input.bytes += sha->block_size;
       input.size -= sha->block_size;
