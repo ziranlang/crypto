@@ -22,6 +22,58 @@ static uint64_t rotr64(uint64_t bits, unsigned count) {
   return (bits >> count) | (bits << (64 - count));
 }
 
+/* RFC 1321. Used for compatibility with existing content digests. */
+static void md5_compress(uint32_t state[4], const uint8_t *block) {
+  static const uint32_t add[64] = {
+      0xd76aa478u, 0xe8c7b756u, 0x242070dbu, 0xc1bdceeeu, 0xf57c0fafu, 0x4787c62au,
+      0xa8304613u, 0xfd469501u, 0x698098d8u, 0x8b44f7afu, 0xffff5bb1u, 0x895cd7beu,
+      0x6b901122u, 0xfd987193u, 0xa679438eu, 0x49b40821u, 0xf61e2562u, 0xc040b340u,
+      0x265e5a51u, 0xe9b6c7aau, 0xd62f105du, 0x2441453u,  0xd8a1e681u, 0xe7d3fbc8u,
+      0x21e1cde6u, 0xc33707d6u, 0xf4d50d87u, 0x455a14edu, 0xa9e3e905u, 0xfcefa3f8u,
+      0x676f02d9u, 0x8d2a4c8au, 0xfffa3942u, 0x8771f681u, 0x6d9d6122u, 0xfde5380cu,
+      0xa4beea44u, 0x4bdecfa9u, 0xf6bb4b60u, 0xbebfbc70u, 0x289b7ec6u, 0xeaa127fau,
+      0xd4ef3085u, 0x4881d05u,  0xd9d4d039u, 0xe6db99e5u, 0x1fa27cf8u, 0xc4ac5665u,
+      0xf4292244u, 0x432aff97u, 0xab9423a7u, 0xfc93a039u, 0x655b59c3u, 0x8f0ccc92u,
+      0xffeff47du, 0x85845dd1u, 0x6fa87e4fu, 0xfe2ce6e0u, 0xa3014314u, 0x4e0811a1u,
+      0xf7537e82u, 0xbd3af235u, 0x2ad7d2bbu, 0xeb86d391u};
+  static const unsigned shifts[] = {7, 12, 17, 22, 5, 9,  14, 20,
+                                    4, 11, 16, 23, 6, 10, 15, 21};
+  uint32_t w[16];
+  for (unsigned i = 0; i < 16; i++) {
+    const uint8_t *p = block + 4 * i;
+    w[i] = p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24;
+  }
+  uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
+  for (unsigned i = 0; i < 64; i++) {
+    uint32_t f;
+    unsigned j;
+    if (i < 16) {
+      f = (b & c) | (~b & d);
+      j = i;
+    } else if (i < 32) {
+      f = (d & b) | (~d & c);
+      j = (5 * i + 1) & 15;
+    } else if (i < 48) {
+      f = b ^ c ^ d;
+      j = (3 * i + 5) & 15;
+    } else {
+      f = c ^ (b | ~d);
+      j = (7 * i) & 15;
+    }
+    uint32_t t = a + f + add[i] + w[j];
+    unsigned shift = shifts[(i >> 4) * 4 + (i & 3)];
+    a = d;
+    d = c;
+    c = b;
+    b += (t << shift) | (t >> (32 - shift));
+  }
+  state[0] += a;
+  state[1] += b;
+  state[2] += c;
+  state[3] += d;
+  zx_crypto_clear(w, sizeof w);
+}
+
 static void sha1_compress(uint32_t state[5], const uint8_t *block) {
   uint32_t words[80];
   for (unsigned i = 0; i < 16; i++) {
@@ -167,8 +219,23 @@ static Sha sha_start(ZxCryptoHash hash) {
                                       0xc3d2e1f0};
   static const uint32_t initial256[] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
                                         0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
-  Sha sha = {.hash = hash, .block_size = hash == ZX_CRYPTO_SHA512 ? 128 : 64};
+  static const uint32_t initial224[] = {0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939,
+                                        0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4};
+  static const uint64_t initial384[] = {0xcbbb9d5dc1059ed8ULL, 0x629a292a367cd507ULL,
+                                        0x9159015a3070dd17ULL, 0x152fecd8f70e5939ULL,
+                                        0x67332667ffc00b31ULL, 0x8eb44a8768581511ULL,
+                                        0xdb0c2e0d64f98fa7ULL, 0x47b5481dbefa4fa4ULL};
+  Sha sha = {.hash = hash,
+             .block_size =
+                 (hash == ZX_CRYPTO_SHA512 || hash == ZX_CRYPTO_SHA384) ? 128 : 64};
   switch (hash) {
+  case ZX_CRYPTO_SHA224:
+    memcpy(sha.state.narrow, initial224, sizeof initial224);
+    break;
+  case ZX_CRYPTO_SHA384:
+    memcpy(sha.state.wide, initial384, sizeof initial384);
+    break;
+  case ZX_CRYPTO_MD5:
   case ZX_CRYPTO_SHA1:
     memcpy(sha.state.narrow, initial1, sizeof initial1);
     break;
@@ -184,13 +251,18 @@ static Sha sha_start(ZxCryptoHash hash) {
 
 static void sha_compress(Sha *sha, const uint8_t *block) {
   switch (sha->hash) {
+  case ZX_CRYPTO_MD5:
+    md5_compress(sha->state.narrow, block);
+    break;
   case ZX_CRYPTO_SHA1:
     sha1_compress(sha->state.narrow, block);
     break;
   case ZX_CRYPTO_SHA256:
+  case ZX_CRYPTO_SHA224:
     zx_sha256_compress(sha->state.narrow, block);
     break;
   case ZX_CRYPTO_SHA512:
+  case ZX_CRYPTO_SHA384:
     sha512_compress(sha->state.wide, block);
     break;
   }
@@ -220,12 +292,12 @@ static void sha_update(Sha *sha, ZxCryptoBytes input) {
 }
 
 size_t zx_crypto_digest_size(ZxCryptoHash hash) {
-  static const size_t sizes[] = {20, 32, 64};
+  static const size_t sizes[] = {20, 32, 64, 28, 48, 16};
   return sizes[hash];
 }
 
 static void sha_finish(Sha *sha, uint8_t *out) {
-  size_t length_at = sha->block_size - (sha->hash == ZX_CRYPTO_SHA512 ? 16 : 8);
+  size_t length_at = sha->block_size - (sha->block_size == 128 ? 16 : 8);
   sha->block[sha->used++] = 0x80;
   if (sha->used > length_at) {
     memset(sha->block + sha->used, 0, sha->block_size - sha->used);
@@ -233,20 +305,27 @@ static void sha_finish(Sha *sha, uint8_t *out) {
     sha->used = 0;
   }
   memset(sha->block + sha->used, 0, length_at - sha->used);
-  if (sha->hash == ZX_CRYPTO_SHA512) {
+  if (sha->block_size == 128) {
     uint64_t high = (sha->length_high << 3) | (sha->length >> 61);
     store64be(sha->block + length_at, high);
   }
-  store64be(sha->block + sha->block_size - 8, sha->length << 3);
-  sha_compress(sha, sha->block);
-  if (sha->hash == ZX_CRYPTO_SHA512) {
+  if (sha->hash == ZX_CRYPTO_MD5) {
     for (unsigned i = 0; i < 8; i++) {
+      sha->block[56 + i] = (uint8_t)((sha->length << 3) >> (8 * i));
+    }
+  } else {
+    store64be(sha->block + sha->block_size - 8, sha->length << 3);
+  }
+  sha_compress(sha, sha->block);
+  if (sha->block_size == 128) {
+    for (unsigned i = 0; i < zx_crypto_digest_size(sha->hash) / 8; i++) {
       store64be(out + i * 8, sha->state.wide[i]);
     }
   } else {
     size_t count = zx_crypto_digest_size(sha->hash);
     for (size_t i = 0; i < count; i++) {
-      out[i] = (uint8_t)(sha->state.narrow[i / 4] >> (24 - 8 * (i % 4)));
+      out[i] = (uint8_t)(sha->state.narrow[i / 4] >>
+                         (sha->hash == ZX_CRYPTO_MD5 ? 8 * (i % 4) : 24 - 8 * (i % 4)));
     }
   }
   zx_crypto_clear(sha, sizeof *sha);

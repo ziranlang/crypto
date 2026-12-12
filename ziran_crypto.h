@@ -9,7 +9,14 @@ typedef struct {
   size_t size;
 } ZxCryptoBytes;
 
-typedef enum { ZX_CRYPTO_SHA1, ZX_CRYPTO_SHA256, ZX_CRYPTO_SHA512 } ZxCryptoHash;
+typedef enum {
+  ZX_CRYPTO_SHA1,
+  ZX_CRYPTO_SHA256,
+  ZX_CRYPTO_SHA512,
+  ZX_CRYPTO_SHA224,
+  ZX_CRYPTO_SHA384,
+  ZX_CRYPTO_MD5
+} ZxCryptoHash;
 
 size_t zx_crypto_digest_size(ZxCryptoHash);
 void zx_crypto_digest(ZxCryptoHash, const ZxCryptoBytes *, size_t count, uint8_t *out);
