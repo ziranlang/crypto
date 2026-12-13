@@ -27,6 +27,10 @@
       "source": "pbkdf2.ts",
       "kind": "library"
     },
+    "node": {
+      "source": "node.ts",
+      "kind": "library"
+    },
     "openssl": {
       "source": "openssl.ts",
       "kind": "library"
@@ -51,6 +55,9 @@
       "source": "xchacha20-poly1305.ts",
       "kind": "library"
     }
+  },
+  "dependencies": {
+    "ziran/bytes": "59a8a08bf4fe65fbd9aca9f4228084795ea658cd"
   },
   "hosts": {
     "native": "native.json",

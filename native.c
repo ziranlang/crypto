@@ -1,9 +1,11 @@
 #include "ziran_crypto.h"
+#include "zx/numeric_views.h"
 #include "zx/runtime.h"
 #include "zx/sha256.h"
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 static uint8_t *buffer(size_t size) {
   uint8_t *bytes = malloc(size ? size : 1);
@@ -29,6 +31,16 @@ static int integer(ZxValue value, double first, double last) {
 static int read_arrays(const ZxValue *args, size_t count, ZxCryptoBytes *spans) {
   for (size_t i = 0; i < count; i++) {
     ZxValue value = args[i];
+    int kind = 0;
+    size_t count = 0;
+    const void *elements = zx_numeric_elements(value, &kind, &count);
+    if (elements && kind == ZX_TA_U8) {
+      /* A Uint8Array supplies its bytes directly. */
+      uint8_t *copy = buffer(count);
+      memcpy(copy, elements, count);
+      spans[i] = (ZxCryptoBytes){copy, count};
+      continue;
+    }
     if (value.type != ZX_ARRAY) {
       release(spans, i);
       return 0;
