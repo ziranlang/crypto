@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/crypto",
+  "license": "BSD-3-Clause",
   "description": "Hashing, HMAC, key derivation and ChaCha20-Poly1305 encryption.",
   "entries": {
     "blake2b": {
@@ -63,5 +64,5 @@
     "native": "native.json",
     "include": ["derive_job.h", "ziran_crypto.h"]
   },
-  "assets": ["audit/README.md", "audit/report.json"]
+  "assets": ["LICENSE", "audit/README.md", "audit/report.json"]
 }
