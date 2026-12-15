@@ -1,4 +1,5 @@
 #include "ziran_crypto.h"
+#include "sha512.h"
 #include "zx/sha256.h"
 
 #include <string.h>
@@ -8,18 +9,10 @@ static uint32_t load32be(const uint8_t *data) {
          ((uint32_t)data[2] << 8) | data[3];
 }
 
-static uint64_t load64be(const uint8_t *data) {
-  return ((uint64_t)load32be(data) << 32) | load32be(data + 4);
-}
-
 static void store64be(uint8_t *data, uint64_t value) {
   for (unsigned i = 0; i < 8; i++) {
     data[7 - i] = (uint8_t)(value >> (i * 8));
   }
-}
-
-static uint64_t rotr64(uint64_t bits, unsigned count) {
-  return (bits >> count) | (bits << (64 - count));
 }
 
 /* RFC 1321. Used for compatibility with existing content digests. */
@@ -114,94 +107,6 @@ static void sha1_compress(uint32_t state[5], const uint8_t *block) {
   zx_crypto_clear(words, sizeof words);
 }
 
-/* SHA-512 and BLAKE2b share these initial values. */
-static const uint64_t initial512[] = {
-    UINT64_C(0x6a09e667f3bcc908), UINT64_C(0xbb67ae8584caa73b),
-    UINT64_C(0x3c6ef372fe94f82b), UINT64_C(0xa54ff53a5f1d36f1),
-    UINT64_C(0x510e527fade682d1), UINT64_C(0x9b05688c2b3e6c1f),
-    UINT64_C(0x1f83d9abfb41bd6b), UINT64_C(0x5be0cd19137e2179)};
-
-static const uint64_t constants512[] = {
-    UINT64_C(0x428a2f98d728ae22), UINT64_C(0x7137449123ef65cd),
-    UINT64_C(0xb5c0fbcfec4d3b2f), UINT64_C(0xe9b5dba58189dbbc),
-    UINT64_C(0x3956c25bf348b538), UINT64_C(0x59f111f1b605d019),
-    UINT64_C(0x923f82a4af194f9b), UINT64_C(0xab1c5ed5da6d8118),
-    UINT64_C(0xd807aa98a3030242), UINT64_C(0x12835b0145706fbe),
-    UINT64_C(0x243185be4ee4b28c), UINT64_C(0x550c7dc3d5ffb4e2),
-    UINT64_C(0x72be5d74f27b896f), UINT64_C(0x80deb1fe3b1696b1),
-    UINT64_C(0x9bdc06a725c71235), UINT64_C(0xc19bf174cf692694),
-    UINT64_C(0xe49b69c19ef14ad2), UINT64_C(0xefbe4786384f25e3),
-    UINT64_C(0x0fc19dc68b8cd5b5), UINT64_C(0x240ca1cc77ac9c65),
-    UINT64_C(0x2de92c6f592b0275), UINT64_C(0x4a7484aa6ea6e483),
-    UINT64_C(0x5cb0a9dcbd41fbd4), UINT64_C(0x76f988da831153b5),
-    UINT64_C(0x983e5152ee66dfab), UINT64_C(0xa831c66d2db43210),
-    UINT64_C(0xb00327c898fb213f), UINT64_C(0xbf597fc7beef0ee4),
-    UINT64_C(0xc6e00bf33da88fc2), UINT64_C(0xd5a79147930aa725),
-    UINT64_C(0x06ca6351e003826f), UINT64_C(0x142929670a0e6e70),
-    UINT64_C(0x27b70a8546d22ffc), UINT64_C(0x2e1b21385c26c926),
-    UINT64_C(0x4d2c6dfc5ac42aed), UINT64_C(0x53380d139d95b3df),
-    UINT64_C(0x650a73548baf63de), UINT64_C(0x766a0abb3c77b2a8),
-    UINT64_C(0x81c2c92e47edaee6), UINT64_C(0x92722c851482353b),
-    UINT64_C(0xa2bfe8a14cf10364), UINT64_C(0xa81a664bbc423001),
-    UINT64_C(0xc24b8b70d0f89791), UINT64_C(0xc76c51a30654be30),
-    UINT64_C(0xd192e819d6ef5218), UINT64_C(0xd69906245565a910),
-    UINT64_C(0xf40e35855771202a), UINT64_C(0x106aa07032bbd1b8),
-    UINT64_C(0x19a4c116b8d2d0c8), UINT64_C(0x1e376c085141ab53),
-    UINT64_C(0x2748774cdf8eeb99), UINT64_C(0x34b0bcb5e19b48a8),
-    UINT64_C(0x391c0cb3c5c95a63), UINT64_C(0x4ed8aa4ae3418acb),
-    UINT64_C(0x5b9cca4f7763e373), UINT64_C(0x682e6ff3d6b2b8a3),
-    UINT64_C(0x748f82ee5defb2fc), UINT64_C(0x78a5636f43172f60),
-    UINT64_C(0x84c87814a1f0ab72), UINT64_C(0x8cc702081a6439ec),
-    UINT64_C(0x90befffa23631e28), UINT64_C(0xa4506cebde82bde9),
-    UINT64_C(0xbef9a3f7b2c67915), UINT64_C(0xc67178f2e372532b),
-    UINT64_C(0xca273eceea26619c), UINT64_C(0xd186b8c721c0c207),
-    UINT64_C(0xeada7dd6cde0eb1e), UINT64_C(0xf57d4f7fee6ed178),
-    UINT64_C(0x06f067aa72176fba), UINT64_C(0x0a637dc5a2c898a6),
-    UINT64_C(0x113f9804bef90dae), UINT64_C(0x1b710b35131c471b),
-    UINT64_C(0x28db77f523047d84), UINT64_C(0x32caab7b40c72493),
-    UINT64_C(0x3c9ebe0a15c9bebc), UINT64_C(0x431d67c49c100d4c),
-    UINT64_C(0x4cc5d4becb3e42b6), UINT64_C(0x597f299cfc657e2a),
-    UINT64_C(0x5fcb6fab3ad6faec), UINT64_C(0x6c44198c4a475817),
-};
-
-static void sha512_compress(uint64_t state[8], const uint8_t *block) {
-  uint64_t words[80];
-  for (unsigned i = 0; i < 16; i++) {
-    words[i] = load64be(block + i * 8);
-  }
-  for (unsigned i = 16; i < 80; i++) {
-    uint64_t a = words[i - 15], b = words[i - 2];
-    uint64_t s0 = rotr64(a, 1) ^ rotr64(a, 8) ^ (a >> 7);
-    uint64_t s1 = rotr64(b, 19) ^ rotr64(b, 61) ^ (b >> 6);
-    words[i] = s0 + s1 + words[i - 7] + words[i - 16];
-  }
-  uint64_t a = state[0], b = state[1], c = state[2], d = state[3];
-  uint64_t e = state[4], f = state[5], g = state[6], h = state[7];
-  for (unsigned i = 0; i < 80; i++) {
-    uint64_t s1 = rotr64(e, 14) ^ rotr64(e, 18) ^ rotr64(e, 41);
-    uint64_t first = h + s1 + ((e & f) ^ (~e & g)) + constants512[i] + words[i];
-    uint64_t s0 = rotr64(a, 28) ^ rotr64(a, 34) ^ rotr64(a, 39);
-    uint64_t second = s0 + ((a & b) ^ (a & c) ^ (b & c));
-    h = g;
-    g = f;
-    f = e;
-    e = d + first;
-    d = c;
-    c = b;
-    b = a;
-    a = first + second;
-  }
-  state[0] += a;
-  state[1] += b;
-  state[2] += c;
-  state[3] += d;
-  state[4] += e;
-  state[5] += f;
-  state[6] += g;
-  state[7] += h;
-  zx_crypto_clear(words, sizeof words);
-}
-
 typedef struct {
   union {
     uint32_t narrow[8];
@@ -243,7 +148,7 @@ static Sha sha_start(ZxCryptoHash hash) {
     memcpy(sha.state.narrow, initial256, sizeof initial256);
     break;
   case ZX_CRYPTO_SHA512:
-    memcpy(sha.state.wide, initial512, sizeof initial512);
+    memcpy(sha.state.wide, zx_sha512_initial, sizeof zx_sha512_initial);
     break;
   }
   return sha;
@@ -263,7 +168,7 @@ static void sha_compress(Sha *sha, const uint8_t *block) {
     break;
   case ZX_CRYPTO_SHA512:
   case ZX_CRYPTO_SHA384:
-    sha512_compress(sha->state.wide, block);
+    zx_sha512_compress(sha->state.wide, block);
     break;
   }
 }
@@ -411,13 +316,13 @@ static uint64_t load64le(const uint8_t *data) {
 static void blake_mix(uint64_t *v, const uint8_t *lane, uint64_t x, uint64_t y) {
   uint64_t *a = v + lane[0], *b = v + lane[1], *c = v + lane[2], *d = v + lane[3];
   *a += *b + x;
-  *d = rotr64(*d ^ *a, 32);
+  *d = zx_sha512_rotate(*d ^ *a, 32);
   *c += *d;
-  *b = rotr64(*b ^ *c, 24);
+  *b = zx_sha512_rotate(*b ^ *c, 24);
   *a += *b + y;
-  *d = rotr64(*d ^ *a, 16);
+  *d = zx_sha512_rotate(*d ^ *a, 16);
   *c += *d;
-  *b = rotr64(*b ^ *c, 63);
+  *b = zx_sha512_rotate(*b ^ *c, 63);
 }
 
 static void blake_compress(uint64_t hash[8], const uint8_t *data, uint64_t length,
@@ -438,7 +343,7 @@ static void blake_compress(uint64_t hash[8], const uint8_t *data, uint64_t lengt
                                      {2, 7, 8, 13},  {3, 4, 9, 14}};
   uint64_t v[16], words[16];
   memcpy(v, hash, 8 * sizeof *v);
-  memcpy(v + 8, initial512, sizeof initial512);
+  memcpy(v + 8, zx_sha512_initial, sizeof zx_sha512_initial);
   v[12] ^= length;
   v[13] ^= high;
   if (last) {
@@ -464,7 +369,7 @@ void zx_crypto_blake2b(ZxCryptoBytes input, ZxCryptoBytes key, uint8_t *out,
                        size_t length) {
   uint64_t hash[8], consumed = 0;
   uint8_t tail[128] = {0};
-  memcpy(hash, initial512, sizeof hash);
+  memcpy(hash, zx_sha512_initial, sizeof hash);
   hash[0] ^= 0x01010000 | ((uint64_t)key.size << 8) | length;
   if (key.size) {
     memcpy(tail, key.bytes, key.size);
