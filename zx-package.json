@@ -62,7 +62,7 @@
   },
   "hosts": {
     "native": "native.json",
-    "include": ["derive_job.h", "sha512.h", "ziran_crypto.h"]
+    "include": ["derive_job.h", "digest32.h", "sha256.h", "sha512.h", "ziran_crypto.h"]
   },
   "assets": ["LICENSE", "audit/README.md", "audit/report.json"]
 }
