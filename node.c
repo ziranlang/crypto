@@ -20,7 +20,7 @@ static void fail(const char *message) {
 }
 
 static zx_value buffer_from(zx_value value, zx_value encoding) {
-  return zxv_call2(zxv_import("../bytes/buffer.c", "zx_buffer_from"), value, encoding);
+  return zxv_call2(zxv_import("ziran/bytes/buffer.c", "zx_buffer_from"), value, encoding);
 }
 
 /* Sixteen random bytes per call, as 32 hexadecimal digits. */
@@ -176,7 +176,7 @@ static zx_value hash_digest(zx_value state, zx_value arguments) {
     fail("Digest already called");
   }
   zxv_set(state, text("done"), zxv_boolean(1));
-  zx_value data = zxv_call1(zxv_import("../bytes/buffer.c", "zx_buffer_concat"),
+  zx_value data = zxv_call1(zxv_import("ziran/bytes/buffer.c", "zx_buffer_concat"),
                             zxv_get(state, text("parts")));
   zx_value native = zxv_get(state, text("digest"));
   zx_value bytes = missing(native) ? ripemd160(data) : zxv_call1(native, data);
