@@ -1,0 +1,8 @@
+local stream = require('../stream.c')
+local hex = require('ziran/bytes/hex')
+local hash = stream.createSha256()
+hash.update(table.array(97))
+hash.update(table.array(98, 99))
+assert(hex.encodeHex(hash.finish()) == 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+hash.close()
+print('PASS: Lua SHA-256 stream')

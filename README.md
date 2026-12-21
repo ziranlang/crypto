@@ -14,3 +14,30 @@ repeatedly. `digest()` returns a buffer and `digest(encoding)` returns text.
 A hash can be digested once. `randomBytes(size)` returns a buffer from the
 runtime's random source, and `randomUUID()` returns a version 4 identifier.
 Ciphers, signatures, HMAC objects and streaming are outside this entry.
+
+## Incremental SHA-256
+
+`createSha256` from `ziran/crypto/sha256` creates an owned stream with
+`update(number[])`, `finish(): number[]` and `close()`. Updates borrow and validate
+the complete input before changing state; input arrays can be reused immediately.
+The stream retains eight state words, one 64-byte block and an exact byte count,
+regardless of input length. `finish` returns the standard 32 digest bytes once.
+Both `finish` and idempotent `close` erase retained state; subsequent updates or
+finishes throw. Always close in a `finally` block when processing can fail.
+
+The portable C99 adapter reuses this module's BSD-licensed SHA-256 compression
+and `digest32.h` padding. It has no platform digest or file-I/O dependency.
+Photos encrypted-original staging and streamed file-integrity checks are the
+two intended callers; each retains its own cancellation and file-lifetime policy.
+The existing Node compatibility hash entry retains its documented behavior.
+
+Run `python3 tests/stream_check.py` for standard vectors, invalid-input and
+closed-state behavior, independent streams, borrowed input mutation and 78
+length/partition comparisons with Python's standard `hashlib`. The runner checks
+current source, saved ZX and a native executable derived from that same image.
+It also runs C99, JavaScript, Python and Java clients on those execution paths.
+The retained Lua client is unavailable until Lua is restored through `ziran/lua`
+and is not counted as passing. Compiler/runner changes invalidate the run.
+Use `--frontend typescript`, `c99`, `javascript`, `python` or `java` to check
+one segment during concurrent SDK work. Each segment retains all three execution
+paths and its own compiler, runner and runtime-archive hash guard.

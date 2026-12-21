@@ -53,6 +53,10 @@
       "source": "sha512.ts",
       "kind": "library"
     },
+    "stream": {
+      "source": "stream.c",
+      "kind": "library"
+    },
     "xchacha20-poly1305": {
       "source": "xchacha20-poly1305.ts",
       "kind": "library"
