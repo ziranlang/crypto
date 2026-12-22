@@ -15,7 +15,6 @@ static void sha256_blocks(uint32_t state[8], const uint8_t *data, size_t count) 
   zx_crypto_clear(&blocks, sizeof blocks);
 }
 
-#define ZX_SHA256_STREAM
 #define ZX_SHA256_BLOCKS sha256_blocks
 #include "sha256_stream.h"
 
