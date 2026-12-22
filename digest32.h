@@ -1,7 +1,7 @@
 #ifndef ZIRAN_CRYPTO_DIGEST32_H
 #define ZIRAN_CRYPTO_DIGEST32_H
-#include "ziran_crypto.h"
 #include "sha256.h"
+#include "ziran_crypto.h" /* Its streaming part uses sha256.h. */
 #include <string.h>
 
 static inline void zx_digest_clear_words(volatile uint32_t *words, size_t count) {
