@@ -17,6 +17,10 @@ Ciphers, signatures, HMAC objects and streaming are outside this entry.
 
 ## Incremental SHA-256
 
+C programs include `ziran_crypto.h` and call `zx_crypto_sha256_init`,
+`zx_crypto_sha256_update` for each piece and `zx_crypto_sha256_final`. The caller
+owns the `ZxCryptoSha256` context; nothing is allocated.
+
 `createSha256` from `ziran/crypto/sha256` creates an owned stream with
 `update(number[])`, `finish(): number[]` and `close()`. Updates borrow and validate
 the complete input before changing state; input arrays can be reused immediately.

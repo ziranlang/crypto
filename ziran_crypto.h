@@ -18,6 +18,25 @@ typedef enum {
   ZX_CRYPTO_MD5
 } ZxCryptoHash;
 
+/* SHA-256 of input that arrives in pieces of any size. The caller owns the
+ * context; nothing is allocated. */
+typedef struct {
+  uint32_t state[8];
+  uint8_t block[64];
+  uint64_t length;
+} ZxCryptoSha256;
+
+/* Update returns 0 and changes nothing once the input exceeds 2^61 - 1 bytes.
+ * Final writes the digest and clears the context, which then needs init again.
+ * Clear a context that is given up earlier with zx_crypto_clear. */
+#if __STDC_HOSTED__
+void zx_crypto_sha256_init(ZxCryptoSha256 *);
+int zx_crypto_sha256_update(ZxCryptoSha256 *, const void *data, size_t size);
+void zx_crypto_sha256_final(ZxCryptoSha256 *, uint8_t out[32]);
+#else
+#include "sha256_stream.h"
+#endif
+
 size_t zx_crypto_digest_size(ZxCryptoHash);
 void zx_crypto_digest(ZxCryptoHash, const ZxCryptoBytes *, size_t count, uint8_t *out);
 void zx_crypto_hmac(ZxCryptoHash, ZxCryptoBytes key, const ZxCryptoBytes *,

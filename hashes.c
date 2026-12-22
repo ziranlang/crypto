@@ -6,6 +6,19 @@
 
 #include <string.h>
 
+/* A long run of blocks takes the processor's SHA instructions. */
+static void sha256_blocks(uint32_t state[8], const uint8_t *data, size_t count) {
+  ZxSha256 blocks = {0};
+  memcpy(blocks.state, state, sizeof blocks.state);
+  zx_sha256_update(&blocks, data, count * 64);
+  memcpy(state, blocks.state, sizeof blocks.state);
+  zx_crypto_clear(&blocks, sizeof blocks);
+}
+
+#define ZX_SHA256_STREAM
+#define ZX_SHA256_BLOCKS sha256_blocks
+#include "sha256_stream.h"
+
 static void store64be(uint8_t *data, uint64_t value) {
   for (unsigned i = 0; i < 8; i++) {
     data[7 - i] = (uint8_t)(value >> (i * 8));
@@ -60,11 +73,7 @@ static void sha_update(Sha *sha, ZxCryptoBytes input) {
       if ((sha->hash == ZX_CRYPTO_SHA256 || sha->hash == ZX_CRYPTO_SHA224) &&
           input.size >= 2 * sha->block_size) {
         size_t bytes = input.size - input.size % sha->block_size;
-        ZxSha256 blocks = {0};
-        memcpy(blocks.state, sha->state.narrow, sizeof blocks.state);
-        zx_sha256_update(&blocks, input.bytes, bytes);
-        memcpy(sha->state.narrow, blocks.state, sizeof blocks.state);
-        zx_crypto_clear(&blocks, sizeof blocks);
+        sha256_blocks(sha->state.narrow, input.bytes, bytes / 64);
         input.bytes += bytes;
         input.size -= bytes;
         continue;
