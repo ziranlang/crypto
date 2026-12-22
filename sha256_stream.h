@@ -1,17 +1,19 @@
 #ifndef ZIRAN_CRYPTO_SHA256_STREAM_H
 #define ZIRAN_CRYPTO_SHA256_STREAM_H
 #include "ziran_crypto.h"
+#include "sha256.h"
 #include "digest32.h"
 #include <string.h>
 
 /* The one body of zx_crypto_sha256_init, update and final. C programs compiled
- * by Ziran get it inline; hashes.c exports it to native code and may supply a
- * faster ZX_SHA256_BLOCKS(state, data, count). */
-#ifndef ZX_SHA256_STREAM
-#define ZX_SHA256_STREAM static inline
-#endif
+ * by Ziran get it inline. hashes.c exports it to native code by supplying
+ * ZX_SHA256_BLOCKS(state, data, count); other native files link that. */
+#if !__STDC_HOSTED__ || defined ZX_SHA256_BLOCKS
 
-#ifndef ZX_SHA256_BLOCKS
+#ifdef ZX_SHA256_BLOCKS
+#define ZX_SHA256_STREAM
+#else
+#define ZX_SHA256_STREAM static inline
 #define ZX_SHA256_BLOCKS zx_sha256_stream_blocks
 
 static inline void zx_sha256_stream_blocks(uint32_t state[8], const uint8_t *data,
@@ -75,4 +77,5 @@ ZX_SHA256_STREAM void zx_crypto_sha256_final(ZxCryptoSha256 *context, uint8_t ou
     secret[i] = 0;
   }
 }
+#endif
 #endif
