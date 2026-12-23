@@ -1,6 +1,6 @@
 {
   "register": "zx_crypto_register",
-  "sources": ["hashes.c", "ciphers.c", "native.c", "pbkdf2.c", "openssl.c"],
+  "sources": ["hashes.c", "ciphers.c", "native.c", "pbkdf2.c", "openssl.c", "open_file.c"],
   "native": {
     "sources": ["derive_job.c"]
   },

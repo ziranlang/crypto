@@ -70,6 +70,7 @@
     "include": [
       "derive_job.h",
       "digest32.h",
+      "open_file.h",
       "sha256.h",
       "sha256_stream.h",
       "sha3.h",

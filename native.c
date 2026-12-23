@@ -1,3 +1,4 @@
+#include "open_file.h"
 #include "ziran_crypto.h"
 #include "zx/numeric_views.h"
 #include "zx/runtime.h"
@@ -248,6 +249,29 @@ AEAD_BINDING(open_chacha20, 12, 1)
 AEAD_BINDING(seal_xchacha20, 24, 0)
 AEAD_BINDING(open_xchacha20, 24, 1)
 
+static ZxValue open_file(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                         size_t count) {
+  (void)self;
+  ZxCryptoBytes spans[3];
+  if (count < 5 || !array_size(args[0], 32) || !array_size(args[1], 12) ||
+      args[3].type != ZX_STRING || args[4].type != ZX_STRING ||
+      !read_arrays(args, 3, spans)) {
+    return zx_boolean(0);
+  }
+  size_t source_size = 0, target_size = 0;
+  char *source = zx_to_utf8_bytes(r, args[3], &source_size);
+  char *target = zx_to_utf8_bytes(r, args[4], &target_size);
+  int append = count > 5 && args[5].type == ZX_BOOLEAN && args[5].number;
+  int ok =
+      source && target && strlen(source) == source_size &&
+      strlen(target) == target_size &&
+      zx_crypto_open_file(spans[0].bytes, spans[1], spans[2], source, target, append);
+  release(spans, 3);
+  free(source);
+  free(target);
+  return zx_boolean(ok);
+}
+
 static ZxValue openssl_decrypt(ZxRuntime *r, ZxValue self, const ZxValue *args,
                                size_t count) {
   (void)self;
@@ -299,6 +323,7 @@ void zx_crypto_register(ZxRuntime *r, void *host) {
   zx_register_native(r, "crypto.poly1305", poly1305);
   zx_register_native(r, "crypto.sealChacha20", seal_chacha20);
   zx_register_native(r, "crypto.openChacha20", open_chacha20);
+  zx_register_native(r, "crypto.openChacha20File", open_file);
   zx_register_native(r, "crypto.sealXchacha20", seal_xchacha20);
   zx_register_native(r, "crypto.openXchacha20", open_xchacha20);
   zx_register_native(r, "crypto.openSslDecrypt", openssl_decrypt);

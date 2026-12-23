@@ -15,3 +15,14 @@ export const open: (
   sealed: number[],
   aad: number[]
 ) => number[] | undefined = native("crypto.openChacha20");
+
+/** Decrypts what `seal` made from the file `source` into `target`, or onto its end: up to
+    64 MiB. False, with `target` as it was, for a message that was changed. */
+export const openFile: (
+  key: number[],
+  nonce: number[],
+  aad: number[],
+  source: string,
+  target: string,
+  append?: boolean
+) => boolean = native("crypto.openChacha20File");
