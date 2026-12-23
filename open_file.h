@@ -5,9 +5,17 @@
 
 #define ZX_CRYPTO_FILE_LIMIT (64u * 1024 * 1024 + 16)
 
-/* Decrypts SOURCE, a sealed message of at most 64 MiB, into TARGET or onto its end.
-   A message that was changed leaves TARGET as it is. */
-int zx_crypto_open_file(const uint8_t key[32], ZxCryptoBytes nonce, ZxCryptoBytes aad,
-                        const char *source, const char *target, int append);
+/* One sealed message in a file of its own, of at most ZX_CRYPTO_FILE_LIMIT bytes. */
+typedef struct {
+  const uint8_t *key;
+  ZxCryptoBytes nonce, aad;
+  const char *source;
+} ZxCryptoSealedFile;
+
+/* Decrypts the parts one after the other into TARGET. They go into a file beside it,
+   which takes its place only when every part was unchanged and is written; otherwise
+   nothing is left of it, and TARGET is as before. */
+int zx_crypto_open_files(const ZxCryptoSealedFile *parts, size_t count,
+                         const char *target);
 
 #endif

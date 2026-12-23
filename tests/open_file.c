@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
+#include <sys/resource.h>
 
 static uint8_t *load(const char *name, size_t *size) {
   FILE *file = fopen(name, "rb");
@@ -20,48 +22,82 @@ static void store(const char *name, const uint8_t *bytes, size_t size) {
   assert(file && fwrite(bytes, 1, size, file) == size && !fclose(file));
 }
 
-static void same(const char *name, const uint8_t *bytes, size_t size, int times) {
+static void same(const char *name, const uint8_t *bytes, size_t size) {
   size_t length;
   uint8_t *found = load(name, &length);
-  assert(length == size * (size_t)times);
-  for (int i = 0; i < times; i++) {
-    assert(!memcmp(found + size * (size_t)i, bytes, size));
-  }
+  assert(length == size && !memcmp(found, bytes, size));
   free(found);
+}
+
+static void gone(const char *name) {
+  assert(!fopen(name, "rb"));
 }
 
 int main(void) {
   enum { SIZE = 300001 };
 
-  static uint8_t plain[SIZE], sealed[SIZE + 16];
-  uint8_t key[32], nonce_bytes[12] = {0};
+  static uint8_t plain[SIZE], sealed[SIZE + 16], twice[2 * SIZE];
+  uint8_t key[32], other_key[32] = {1}, zero[12] = {0};
   for (int i = 0; i < SIZE; i++) {
-    plain[i] = (uint8_t)(i * 31 + (i >> 9));
+    plain[i] = twice[i] = twice[i + SIZE] = (uint8_t)(i * 31 + (i >> 9));
   }
   for (int i = 0; i < 32; i++) {
     key[i] = (uint8_t)(i * 5);
   }
-  ZxCryptoBytes nonce = {nonce_bytes, 12}, aad = {(const uint8_t *)"abc", 3},
-                other = {(const uint8_t *)"abd", 3}, none = {NULL, 0};
-  zx_crypto_seal(key, nonce, (ZxCryptoBytes){plain, SIZE}, aad, sealed);
-  store("sealed", sealed, sizeof sealed);
-  assert(zx_crypto_open_file(key, nonce, aad, "sealed", "plain ä", 0));
-  same("plain ä", plain, SIZE, 1);
-  assert(zx_crypto_open_file(key, nonce, aad, "sealed", "plain ä", 1));
-  same("plain ä", plain, SIZE, 2);
-  assert(!zx_crypto_open_file(key, nonce, other, "sealed", "plain ä", 0));
+  ZxCryptoBytes nonce = {zero, 12}, first = {(const uint8_t *)"part 0", 6},
+                second = {(const uint8_t *)"part 1", 6}, all = {plain, SIZE};
+  zx_crypto_seal(key, nonce, all, first, sealed);
+  store("first", sealed, sizeof sealed);
+  store("cut", sealed, sizeof sealed - 1000);
+  store("short", sealed, 15);
   sealed[70] ^= 1;
   store("changed", sealed, sizeof sealed);
-  store("short", sealed, 15);
-  assert(!zx_crypto_open_file(key, nonce, aad, "changed", "plain ä", 0));
-  assert(!zx_crypto_open_file(key, nonce, aad, "short", "plain ä", 0));
-  assert(!zx_crypto_open_file(key, nonce, aad, "missing", "plain ä", 0));
-  same("plain ä", plain, SIZE, 2);
-  assert(!zx_crypto_open_file(key, nonce, aad, "sealed", "missing/plain", 0));
-  zx_crypto_seal(key, nonce, none, none, sealed);
-  store("empty", sealed, 16);
-  assert(zx_crypto_open_file(key, nonce, none, "empty", "nothing", 0));
-  same("nothing", plain, 0, 1);
+  zx_crypto_seal(other_key, nonce, all, second, sealed);
+  store("second", sealed, sizeof sealed);
+  zx_crypto_seal(key, nonce, (ZxCryptoBytes){plain, 0}, first, sealed);
+  store("nothing", sealed, 16);
+
+  ZxCryptoSealedFile parts[] = {{key, nonce, first, "first"},
+                                {other_key, nonce, second, "second"}};
+  assert(zx_crypto_open_files(parts, 1, "photo \u00e4"));
+  same("photo \u00e4", plain, SIZE);
+  assert(zx_crypto_open_files(parts, 2, "photo \u00e4"));
+  same("photo \u00e4", twice, 2 * SIZE);
+  gone("photo \u00e4.opening");
+
+  /* A file that cannot be opened whole leaves the old one and nothing beside it. */
+  const char *bad[] = {"changed", "cut", "short", "missing", "first"};
+  for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
+    parts[1] = (ZxCryptoSealedFile){key, nonce, i == 4 ? second : first, bad[i]};
+    assert(!zx_crypto_open_files(parts, 2, "photo \u00e4"));
+    assert(!zx_crypto_open_files(parts + 1, 1, "new"));
+    same("photo \u00e4", twice, 2 * SIZE);
+    gone("photo \u00e4.opening");
+    gone("new");
+    gone("new.opening");
+  }
+  assert(!zx_crypto_open_files(parts, 1, "missing/new"));
+  assert(!zx_crypto_open_files(parts, 0, "new"));
+
+  /* No room for the second half. */
+  parts[1] = (ZxCryptoSealedFile){other_key, nonce, second, "second"};
+  signal(SIGXFSZ, SIG_IGN);
+  struct rlimit room = {SIZE + 1000, RLIM_INFINITY};
+  assert(!setrlimit(RLIMIT_FSIZE, &room));
+  assert(!zx_crypto_open_files(parts, 2, "photo \u00e4"));
+  assert(!zx_crypto_open_files(parts, 2, "new"));
+  same("photo \u00e4", twice, 2 * SIZE);
+  gone("photo \u00e4.opening");
+  gone("new");
+  gone("new.opening");
+
+  /* What an interrupted run left behind is no obstacle. */
+  store("new.opening", plain, 1000);
+  assert(zx_crypto_open_files(parts, 1, "new"));
+  same("new", plain, SIZE);
+  parts[0].source = "nothing";
+  assert(zx_crypto_open_files(parts, 1, "empty"));
+  same("empty", plain, 0);
   puts("crypto: files open");
   return 0;
 }

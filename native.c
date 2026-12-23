@@ -249,25 +249,50 @@ AEAD_BINDING(open_chacha20, 12, 1)
 AEAD_BINDING(seal_xchacha20, 24, 0)
 AEAD_BINDING(open_xchacha20, 24, 1)
 
-static ZxValue open_file(ZxRuntime *r, ZxValue self, const ZxValue *args,
-                         size_t count) {
-  (void)self;
-  ZxCryptoBytes spans[3];
-  if (count < 5 || !array_size(args[0], 32) || !array_size(args[1], 12) ||
-      args[3].type != ZX_STRING || args[4].type != ZX_STRING ||
-      !read_arrays(args, 3, spans)) {
-    return zx_boolean(0);
+enum { SEALED_FILES = 1024 };
+
+static char *file_name(ZxRuntime *r, ZxValue value) {
+  size_t size = 0;
+  char *text = value.type == ZX_STRING ? zx_to_utf8_bytes(r, value, &size) : NULL;
+  if (text && (!size || strlen(text) != size)) {
+    free(text);
+    return NULL;
   }
-  size_t source_size = 0, target_size = 0;
-  char *source = zx_to_utf8_bytes(r, args[3], &source_size);
-  char *target = zx_to_utf8_bytes(r, args[4], &target_size);
-  int append = count > 5 && args[5].type == ZX_BOOLEAN && args[5].number;
-  int ok =
-      source && target && strlen(source) == source_size &&
-      strlen(target) == target_size &&
-      zx_crypto_open_file(spans[0].bytes, spans[1], spans[2], source, target, append);
-  release(spans, 3);
-  free(source);
+  return text;
+}
+
+static ZxValue open_files(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                          size_t count) {
+  (void)self;
+  size_t parts = count == 2 && args[0].type == ZX_ARRAY ? args[0].heap->length : 0;
+  char *target = parts && parts <= SEALED_FILES ? file_name(r, args[1]) : NULL;
+  ZxCryptoSealedFile *files = target ? calloc(parts, sizeof *files) : NULL;
+  ZxCryptoBytes(*spans)[3] = files ? calloc(parts, sizeof *spans) : NULL;
+  size_t ready = 0;
+  for (; spans && ready < parts; ready++) {
+    ZxValue part = args[0].heap->items[ready];
+    if (part.type != ZX_OBJECT) {
+      break;
+    }
+    ZxValue bytes[] = {zx_get(r, part, zx_utf8(r, "key")),
+                       zx_get(r, part, zx_utf8(r, "nonce")),
+                       zx_get(r, part, zx_utf8(r, "aad"))};
+    char *source = file_name(r, zx_get(r, part, zx_utf8(r, "source")));
+    if (!source || !array_size(bytes[0], 32) || !array_size(bytes[1], 12) ||
+        !read_arrays(bytes, 3, spans[ready])) {
+      free(source);
+      break;
+    }
+    files[ready] = (ZxCryptoSealedFile){spans[ready][0].bytes, spans[ready][1],
+                                        spans[ready][2], source};
+  }
+  int ok = parts && ready == parts && zx_crypto_open_files(files, parts, target);
+  while (ready--) {
+    release(spans[ready], 3);
+    free((char *)files[ready].source);
+  }
+  free(spans);
+  free(files);
   free(target);
   return zx_boolean(ok);
 }
@@ -323,7 +348,7 @@ void zx_crypto_register(ZxRuntime *r, void *host) {
   zx_register_native(r, "crypto.poly1305", poly1305);
   zx_register_native(r, "crypto.sealChacha20", seal_chacha20);
   zx_register_native(r, "crypto.openChacha20", open_chacha20);
-  zx_register_native(r, "crypto.openChacha20File", open_file);
+  zx_register_native(r, "crypto.openChacha20Files", open_files);
   zx_register_native(r, "crypto.sealXchacha20", seal_xchacha20);
   zx_register_native(r, "crypto.openXchacha20", open_xchacha20);
   zx_register_native(r, "crypto.openSslDecrypt", openssl_decrypt);

@@ -21,8 +21,9 @@ C programs include `ziran_crypto.h` and call `zx_crypto_sha256_init`,
 `zx_crypto_sha256_update` for each piece and `zx_crypto_sha256_final`. The caller
 owns the `ZxCryptoSha256` context; nothing is allocated.
 
-`openFile` from `ziran/crypto/chacha20-poly1305` decrypts a file of at most 64 MiB into
-another file or onto its end. `python3 tests/open_file.py` checks it with the sanitizers.
+`openFiles` from `ziran/crypto/chacha20-poly1305` decrypts files of at most 64 MiB each
+into one other file, which appears only when all of them are unchanged.
+`python3 tests/open_file.py` checks it with the sanitizers.
 
 `createSha256` from `ziran/crypto/sha256` creates an owned stream with
 `update(number[])`, `finish(): number[]` and `close()`. Updates borrow and validate
