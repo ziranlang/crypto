@@ -44,6 +44,11 @@ static inline void zx_sha256_compress(uint32_t state[8], const unsigned char *bl
   uint32_t f = state[5];
   uint32_t g = state[6];
   uint32_t h = state[7];
+#if defined(__arm__) && defined(__clang__) && __STDC_HOSTED__
+  /* A full rotation lets the ARMv7 register allocator reuse the working
+   * words in place. The schedule and all 64 rounds stay unchanged. */
+#pragma clang loop unroll_count(8)
+#endif
   for (int i = 0; i < 64; i++) {
     uint32_t t1 =
         h +
