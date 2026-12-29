@@ -15,6 +15,26 @@ A hash can be digested once. `randomBytes(size)` returns a buffer from the
 runtime's random source, and `randomUUID()` returns a version 4 identifier.
 Ciphers, signatures, HMAC objects and streaming are outside this entry.
 
+## C99 cache keys
+
+`<openssl/evp.h>` supports the OpenSSL one-shot SHA-256 call used by the
+Xcode audio and image caches. This source adapter uses the existing Ziran
+SHA-256 stream with stack storage and requires no OpenSSL library on ZX.
+
+```c
+unsigned char key[32];
+int ok = EVP_Digest(data, length, key, NULL, EVP_sha256(), NULL);
+```
+
+`length` counts bytes, including embedded zeros. A null input is valid for
+zero bytes. Success returns 1 and writes 32 bytes. An optional `unsigned int *`
+fourth argument receives 32. Invalid arguments, unsupported methods, non-null
+engines and lengths rejected by the stream return 0.
+
+Run `../../ziran run tests/evp.c` from this module. To compare with system
+OpenSSL, run `cc -std=c99 tests/evp.c -lcrypto -o build/evp-host && build/evp-host`
+after creating `build/`.
+
 ## Incremental SHA-256
 
 C programs include `ziran_crypto.h` and call `zx_crypto_sha256_init`,

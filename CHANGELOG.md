@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- C99 cache keys can use `EVP_Digest` with `EVP_sha256()` through `<openssl/evp.h>`.
+
 - ARMv7 builds group SHA-256 rounds in eights with Clang.
 
 - `openFiles` decrypts ChaCha20-Poly1305 files into another file, without the bytes passing through the program.
