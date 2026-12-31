@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- C99 callers can compare 32-byte tags with `zx_crypto_equal32` without an early exit.
+
 - C99 cache keys can use `EVP_Digest` with `EVP_sha256()` through `<openssl/evp.h>`.
 
 - GCC on x86-64 unrolls portable SHA-256 rounds for speed. Clang on ARMv7 groups them in eights.

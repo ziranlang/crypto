@@ -4,6 +4,18 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Compare 32-byte tags without a content-dependent exit. Volatile accesses
+ * keep every byte read and every reduction step observable to the compiler. */
+static inline int zx_crypto_equal32(const uint8_t a[32], const uint8_t b[32]) {
+  const volatile uint8_t *left = a;
+  const volatile uint8_t *right = b;
+  volatile unsigned difference = 0;
+  for (unsigned i = 0; i < 32; ++i) {
+    difference |= (unsigned)(left[i] ^ right[i]);
+  }
+  return difference == 0;
+}
+
 typedef struct {
   const uint8_t *bytes;
   size_t size;
