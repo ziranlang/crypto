@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- C99 callers can hash streamed files and in-memory bytes with unkeyed BLAKE3-256.
+
 - C99 callers can compare 32-byte tags with `zx_crypto_equal32` without an early exit.
 
 - C99 cache keys can use `EVP_Digest` with `EVP_sha256()` through `<openssl/evp.h>`.

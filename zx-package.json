@@ -76,7 +76,8 @@
       "sha3.h",
       "sha512.h",
       "ziran_crypto.h",
-      "blake2.h"
+      "blake2.h",
+      "blake3.h"
     ]
   },
   "assets": [

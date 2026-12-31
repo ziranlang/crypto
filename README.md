@@ -69,3 +69,18 @@ and is not counted as passing. Compiler/runner changes invalidate the run.
 Use `--frontend typescript`, `c99`, `javascript`, `python` or `java` to check
 one segment during concurrent SDK work. Each segment retains all three execution
 paths and its own compiler, runner and runtime-archive hash guard.
+
+## BLAKE3 fingerprints in C99
+
+Include `blake3.h` for the unkeyed 32-byte hash. Call `zx_blake3_init` on a
+`ZxBlake3`, feed byte ranges with `zx_blake3_update`, then call
+`zx_blake3_final` with a 32-byte output buffer. Finalization resets the state.
+Update returns zero without consuming input for a null nonempty range or if
+the stream would exceed 2^64 − 1 bytes. `tests/blake3.c` runs as C99 and ZX.
+
+The implementation follows the unkeyed mode of BLAKE3 1.8.2. Its portable C
+implementation and Rust crate (CC0-1.0 or Apache-2.0, with an optional LLVM
+exception) provided the reference behavior and vectors. This header keeps
+32-bit lanes and the last 64-byte block in the caller's state. The existing
+BLAKE2 stream has a different tree and finalization protocol. No CPU dispatch,
+keyed mode or extendable output is needed for these fingerprints.
