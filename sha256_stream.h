@@ -13,6 +13,11 @@
 #ifdef ZX_SHA256_BLOCKS
 #define ZX_SHA256_STREAM
 #else
+/* Keep the inline implementation private. A provider that includes this
+ * header before hashes.c must still be able to export the public C ABI. */
+#define zx_crypto_sha256_init zx_sha256_stream_init
+#define zx_crypto_sha256_update zx_sha256_stream_update
+#define zx_crypto_sha256_final zx_sha256_stream_final
 #define ZX_SHA256_STREAM static inline
 #define ZX_SHA256_BLOCKS zx_sha256_stream_blocks
 

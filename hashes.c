@@ -15,8 +15,26 @@ static void sha256_blocks(uint32_t state[8], const uint8_t *data, size_t count) 
   zx_crypto_clear(&blocks, sizeof blocks);
 }
 
+#if __STDC_HOSTED__
 #define ZX_SHA256_BLOCKS sha256_blocks
 #include "sha256_stream.h"
+#else
+/* Foreign callers in another ZX translation unit see an opaque context. */
+#undef zx_crypto_sha256_init
+#undef zx_crypto_sha256_update
+#undef zx_crypto_sha256_final
+void zx_crypto_sha256_init(void *context) {
+  zx_sha256_stream_init(context);
+}
+
+int zx_crypto_sha256_update(void *context, const uint8_t *data, size_t size) {
+  return zx_sha256_stream_update(context, data, size);
+}
+
+void zx_crypto_sha256_final(void *context, uint8_t *out) {
+  zx_sha256_stream_final(context, out);
+}
+#endif
 
 static void store64be(uint8_t *data, uint64_t value) {
   for (unsigned i = 0; i < 8; i++) {

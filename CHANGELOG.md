@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- ZX callers in other languages can link the streaming SHA-256 functions from `hashes.c`.
+
 - C99 callers can hash streamed files and in-memory bytes with unkeyed BLAKE3-256.
 
 - C99 callers can compare 32-byte tags with `zx_crypto_equal32` without an early exit.
